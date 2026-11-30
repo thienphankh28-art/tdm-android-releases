@@ -1,6 +1,7 @@
 // Sua lan cuoi 30/11/2026 (gio VN): BAN THU (BETA) — bo tinh Rust (tdm_engine.wasm, nam trong goi bo tinh da ma hoa).
 // GĐ1: Tab 4 Vancomycin (tru 4 mo hinh tucuxi.*) chay bang Rust, KHONG can numpy/scipy; phan con lai van chay Python (Pyodide).
 // GĐ2 (30/11/2026): «Nhap nhieu lieu» (cl_plan) chay bang Rust.
+// GĐ3 (30/11/2026): Tab 1 Aminoglycosid (Sawchuk–Zaske + Bayesian 9 mo hinh, luu/tra cuu Cloud) chay bang Rust — Tab 1 khong con can numpy/scipy.
 // Ban chinh (pwa/web/worker.js) khong doi. Tac gia: Duoc si Thien Phan Tai (thienphankh28@gmail.com).
 // worker.js -- Bo tinh Python cua app (cung cac file voi app Android) chay trong Web Worker bang Pyodide.
 // Giao dien (app.js) gui {id, cmd, ...} -> worker tra {id, ok, result | error}. Python chay o day nen man hinh khong bi dung.
@@ -99,6 +100,7 @@ function loadRust(bytes, setup) {
   let inst = null, last = new Uint8Array(0);
   const env = {
     host_now_ms: () => Date.now() - new Date().getTimezoneOffset() * 60000,
+    host_utc_ms: () => Date.now(),                                   // GĐ3: saved_at (UTC) khi luu Sawchuk–Zaske
     host_http: (p, n) => {
       const req = JSON.parse(dec.decode(new Uint8Array(inst.exports.memory.buffer, p, n)));
       let res; try { res = rustHttp(req); } catch (e) { res = { status: 0, text: 'mất kết nối mạng' }; }
@@ -124,6 +126,8 @@ function installRust(setup) {
     if (py.FS.analyzePath(p).exists) loadRust(py.FS.readFile(p), setup);
   } catch (e) { rs = null; }       // khong nap duoc -> moi ham chay Python nhu ban chinh
 }
+const TAB1_RUST = new Set(['meta', 'sz_population', 'sz_check', 'sz_calc', 'sz_newdose', 'sz_save3', 'sz_save', 'sz_save4',
+  'bayes_models', 'bayes_solve', 'bayes_newdose', 'bayes_save', 'bayes_history', 'lookup', 'run_demo_case']);
 // Chon bo tinh (giong hybrid.py dung khi kiem thu)
 function engineFor(fn, reqText) {
   if (!rs) return 'py';
@@ -138,6 +142,7 @@ function engineFor(fn, reqText) {
   if (fn === 'v_load') { rsLast = 'rust'; return 'rust'; }
   if (fn === 'v_meta' || fn === 'v_child' || fn === 'v_history' || fn === 'v_delete') return 'rust';
   if (fn === 'cl_plan') return 'rust';                                  // GĐ2: nhap nhieu lieu (Tab 1 + Tab 4)
+  if (TAB1_RUST.has(fn)) return 'rust';                                // GĐ3: Tab 1 Aminoglycosid (Sawchuk–Zaske + Bayesian 9 mo hinh)
   return 'py';
 }
 
