@@ -1,5 +1,6 @@
 // Sua lan cuoi 30/11/2026 (gio VN): BAN THU (BETA) — bo tinh Rust (tdm_engine.wasm, nam trong goi bo tinh da ma hoa).
 // GĐ1: Tab 4 Vancomycin (tru 4 mo hinh tucuxi.*) chay bang Rust, KHONG can numpy/scipy; phan con lai van chay Python (Pyodide).
+// GĐ2 (30/11/2026): «Nhap nhieu lieu» (cl_plan) chay bang Rust.
 // Ban chinh (pwa/web/worker.js) khong doi. Tac gia: Duoc si Thien Phan Tai (thienphankh28@gmail.com).
 // worker.js -- Bo tinh Python cua app (cung cac file voi app Android) chay trong Web Worker bang Pyodide.
 // Giao dien (app.js) gui {id, cmd, ...} -> worker tra {id, ok, result | error}. Python chay o day nen man hinh khong bi dung.
@@ -136,6 +137,7 @@ function engineFor(fn, reqText) {
   if (fn === 'v_newdose' || fn === 'v_project' || fn === 'v_save') return rsLast;
   if (fn === 'v_load') { rsLast = 'rust'; return 'rust'; }
   if (fn === 'v_meta' || fn === 'v_child' || fn === 'v_history' || fn === 'v_delete') return 'rust';
+  if (fn === 'cl_plan') return 'rust';                                  // GĐ2: nhap nhieu lieu (Tab 1 + Tab 4)
   return 'py';
 }
 
