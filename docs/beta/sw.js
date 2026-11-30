@@ -2,8 +2,8 @@
 // sw.js -- Service Worker: luu san giao dien + Python (Pyodide) de mo nhanh va dung duoc khi mat mang.
 // * Giao dien + manifest bo tinh: lay MANG TRUOC (luon nhan ban moi nhat), mat mang -> dung ban da luu.
 // * Pyodide (ten file co so phien ban) + goi bo tinh (engine-<phien ban>.bin): lay BO NHO TRUOC.
-// 20261130-ff55f4d5-ce57ed duoc tools/pwa_build.py thay bang ma phien ban -> moi lan dang ban moi, cache cu duoc don.
-const BUILD = '20261130-ff55f4d5-ce57ed';
+// 20261130-42b53495-970819 duoc tools/pwa_build.py thay bang ma phien ban -> moi lan dang ban moi, cache cu duoc don.
+const BUILD = '20261130-42b53495-970819';
 const SHELL = 'tdmb-shell-' + BUILD;
 const BIG = 'tdmb-big-v1';
 self.addEventListener('install', (e) => { self.skipWaiting(); });

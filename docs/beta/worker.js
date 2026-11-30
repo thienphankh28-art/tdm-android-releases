@@ -1,6 +1,7 @@
 // Sua lan cuoi 30/11/2026 (gio VN): BAN THU (BETA) — bo tinh Rust (tdm_engine.wasm, nam trong goi bo tinh da ma hoa).
 // GĐ1: Tab 4 Vancomycin (tru 4 mo hinh tucuxi.*) chay bang Rust, KHONG can numpy/scipy; phan con lai van chay Python (Pyodide).
 // GĐ2 (30/11/2026): «Nhap nhieu lieu» (cl_plan) chay bang Rust.
+// GĐ4 (30/11/2026): 4 mo hinh tucuxi.* + ca mau Vancomycin chay Rust — Tab 1 va Tab 4 khong con dung Python (chi con Tinh lieu KS).
 // GĐ3 (30/11/2026): Tab 1 Aminoglycosid (Sawchuk–Zaske + Bayesian 9 mo hinh, luu/tra cuu Cloud) chay bang Rust — Tab 1 khong con can numpy/scipy.
 // Ban chinh (pwa/web/worker.js) khong doi. Tac gia: Duoc si Thien Phan Tai (thienphankh28@gmail.com).
 // worker.js -- Bo tinh Python cua app (cung cac file voi app Android) chay trong Web Worker bang Pyodide.
@@ -87,7 +88,6 @@ def pwa_call(fn, req):
 
 // ------------------------------------------------------------------ BETA: bo tinh Rust (WebAssembly)
 let rs = null;                 // ham goi: rs(fn, reqText) -> chuoi JSON
-let rsLast = 'rust';           // bo tinh vua giai Bayes Vancomycin (giu trang thai cho lieu moi / AUC / luu)
 function rustHttp(req) {       // giong _transport cua GLUE: XMLHttpRequest DONG BO
   const x = new XMLHttpRequest();
   x.open(req.method, req.url, false);
@@ -128,19 +128,10 @@ function installRust(setup) {
 }
 const TAB1_RUST = new Set(['meta', 'sz_population', 'sz_check', 'sz_calc', 'sz_newdose', 'sz_save3', 'sz_save', 'sz_save4',
   'bayes_models', 'bayes_solve', 'bayes_newdose', 'bayes_save', 'bayes_history', 'lookup', 'run_demo_case']);
-// Chon bo tinh (giong hybrid.py dung khi kiem thu)
+// Chon bo tinh (giong hybrid.py / hybrid_api.py dung khi kiem thu)
 function engineFor(fn, reqText) {
   if (!rs) return 'py';
-  let m = '';
-  try { m = String((JSON.parse(reqText || '{}') || {}).method || ''); } catch (e) { m = ''; }
-  if (fn === 'v_solve' || fn === 'v_priors' || fn === 'v_dose_hint') {
-    const e = m.startsWith('tucuxi.') ? 'py' : 'rust';
-    if (fn === 'v_solve') rsLast = e;
-    return e;
-  }
-  if (fn === 'v_newdose' || fn === 'v_project' || fn === 'v_save') return rsLast;
-  if (fn === 'v_load') { rsLast = 'rust'; return 'rust'; }
-  if (fn === 'v_meta' || fn === 'v_child' || fn === 'v_history' || fn === 'v_delete') return 'rust';
+  if (fn.startsWith('v_') || fn === 'run_vanco_demo') return 'rust';   // GĐ4: Tab 4 tron ven (ke ca 4 mo hinh tucuxi.*)
   if (fn === 'cl_plan') return 'rust';                                  // GĐ2: nhap nhieu lieu (Tab 1 + Tab 4)
   if (TAB1_RUST.has(fn)) return 'rust';                                // GĐ3: Tab 1 Aminoglycosid (Sawchuk–Zaske + Bayesian 9 mo hinh)
   return 'py';
