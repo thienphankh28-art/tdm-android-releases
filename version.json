@@ -1,10 +1,10 @@
 {
- "versionCode": 34,
- "versionName": "0.26.2",
- "apk": "https://github.com/thienphankh28-art/tdm-android-releases/releases/download/v0.26.2/tdm-amg-0.26.2.apk",
- "sha256": "0046434bc9941856ea51aa0fb38a716da012217cf463dd64b6ba96177afaaf64",
- "size": 49748357,
- "notes": "TDM AMG 0.26.2\n\n- Gợi ý liều khởi đầu, chế độ tự nhập liều: khi số liệu nhập bị chặn (ví dụ liều «1,000», τ < 4 h), câu báo hiện trong hộp đỏ, chữ đậm «⛔ Chưa tính được chế độ liều tự nhập: …» và bảng kết quả để trống.\n- Dòng thông tin thu gọn: «SCr bắt đầu: … mg/dL (ngày giờ), ClCr … mL/p».\n- Giống bản máy tính Tab 4 V28.11.26f. Không cần chạy SQL mới. Bản iPhone cập nhật cùng lúc.",
+ "versionCode": 35,
+ "versionName": "0.27.0",
+ "apk": "https://github.com/thienphankh28-art/tdm-android-releases/releases/download/v0.27.0/tdm-amg-0.27.0.apk",
+ "sha256": "83a1aba2c06bb61e1044b0eefb63af2978002fb016c810a0e5b24a99f584afb5",
+ "size": 3191261,
+ "notes": "TDM AMG 0.27.0\n\n- Bộ tính mới viết bằng Rust (cùng bộ tính với bản iPhone): tính Bayes, tucuxi, chuỗi liều, tính liều kháng sinh nhanh hơn nhiều; mở app nhanh hơn; dung lượng app nhỏ hơn nhiều.\n- Kết quả giống bộ tính cũ (đã đối chiếu tự động trên hàng chục nghìn ca).\n- Giao diện không đổi.",
  "required": false,
- "date": "2026-11-28"
+ "date": "2026-12-01"
 }
