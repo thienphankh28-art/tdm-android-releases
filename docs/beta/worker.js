@@ -1,8 +1,10 @@
-// Sua lan cuoi 30/11/2026 (gio VN): BAN THU (BETA) — bo tinh Rust (tdm_engine.wasm, nam trong goi bo tinh da ma hoa).
+// Sua lan cuoi 01/12/2026 (gio VN): BAN THU (BETA) — bo tinh Rust (tdm_engine.wasm, nam trong goi bo tinh da ma hoa).
 // GĐ1: Tab 4 Vancomycin (tru 4 mo hinh tucuxi.*) chay bang Rust, KHONG can numpy/scipy; phan con lai van chay Python (Pyodide).
 // GĐ2 (30/11/2026): «Nhap nhieu lieu» (cl_plan) chay bang Rust.
 // GĐ4 (30/11/2026): 4 mo hinh tucuxi.* + ca mau Vancomycin chay Rust — Tab 1 va Tab 4 khong con dung Python (chi con Tinh lieu KS).
 // GĐ3 (30/11/2026): Tab 1 Aminoglycosid (Sawchuk–Zaske + Bayesian 9 mo hinh, luu/tra cuu Cloud) chay bang Rust — Tab 1 khong con can numpy/scipy.
+// GĐ5 (01/12/2026): «Tinh lieu khang sinh» (ks_*) chay bang Rust — truoc dang nhap dung tdm_ks.wasm (chi KS, trong goi KS cong khai),
+//   sau dang nhap dung tdm_engine.wasm day du. Python (Pyodide) chi con dung de giai nen goi bo tinh.
 // Ban chinh (pwa/web/worker.js) khong doi. Tac gia: Duoc si Thien Phan Tai (thienphankh28@gmail.com).
 // worker.js -- Bo tinh Python cua app (cung cac file voi app Android) chay trong Web Worker bang Pyodide.
 // Giao dien (app.js) gui {id, cmd, ...} -> worker tra {id, ok, result | error}. Python chay o day nen man hinh khong bi dung.
@@ -88,6 +90,7 @@ def pwa_call(fn, req):
 
 // ------------------------------------------------------------------ BETA: bo tinh Rust (WebAssembly)
 let rs = null;                 // ham goi: rs(fn, reqText) -> chuoi JSON
+let rsFull = false;            // GĐ5: true = bo tinh day du (sau dang nhap); false = chi tinh lieu KS (tdm_ks.wasm)
 function rustHttp(req) {       // giong _transport cua GLUE: XMLHttpRequest DONG BO
   const x = new XMLHttpRequest();
   x.open(req.method, req.url, false);
@@ -119,18 +122,20 @@ function loadRust(bytes, setup) {
   };
   rs('db_setup', JSON.stringify(setup));
 }
-function installRust(setup) {
-  rs = null;
+function installRust(setup, file) {
+  rs = null; rsFull = false;
   try {
-    const p = '/engine/tdm_engine.wasm';
-    if (py.FS.analyzePath(p).exists) loadRust(py.FS.readFile(p), setup);
-  } catch (e) { rs = null; }       // khong nap duoc -> moi ham chay Python nhu ban chinh
+    const p = '/engine/' + (file || 'tdm_engine.wasm');
+    if (py.FS.analyzePath(p).exists) { loadRust(py.FS.readFile(p), setup); rsFull = !file; }
+  } catch (e) { rs = null; rsFull = false; }       // khong nap duoc -> moi ham chay Python nhu ban chinh
 }
 const TAB1_RUST = new Set(['meta', 'sz_population', 'sz_check', 'sz_calc', 'sz_newdose', 'sz_save3', 'sz_save', 'sz_save4',
   'bayes_models', 'bayes_solve', 'bayes_newdose', 'bayes_save', 'bayes_history', 'lookup', 'run_demo_case']);
 // Chon bo tinh (giong hybrid.py / hybrid_api.py dung khi kiem thu)
 function engineFor(fn, reqText) {
   if (!rs) return 'py';
+  if (fn.startsWith('ks_')) return 'rust';                              // GĐ5: Tinh lieu khang sinh (ca truoc va sau dang nhap)
+  if (!rsFull) return 'py';
   if (fn.startsWith('v_') || fn === 'run_vanco_demo') return 'rust';   // GĐ4: Tab 4 tron ven (ke ca 4 mo hinh tucuxi.*)
   if (fn === 'cl_plan') return 'rust';                                  // GĐ2: nhap nhieu lieu (Tab 1 + Tab 4)
   if (TAB1_RUST.has(fn)) return 'rust';                                // GĐ3: Tab 1 Aminoglycosid (Sawchuk–Zaske + Bayesian 9 mo hinh)
@@ -152,7 +157,8 @@ async function handle(msg) {
       installEngine(msg.zip);
       py.runPython(GLUE);
       py.globals.get('pwa_setup')(msg.url, msg.key, null, null, null, '');
-      return { installed: true };
+      installRust({ url: msg.url, key: msg.key, token: '', user: null, pw: null, role: '', remember: null }, 'tdm_ks.wasm');   // GĐ5
+      return { installed: true, rust: !!rs };
     case 'heavy':
       await loadHeavy();
       return { heavy: true };
