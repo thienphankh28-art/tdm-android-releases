@@ -1,21 +1,26 @@
-// sw.js -- Service Worker: luu san giao dien + Python (Pyodide) de mo nhanh va dung duoc khi mat mang.
+// Sua lan cuoi 01/12/2026 (gio VN): GĐ6b — BAN CHINH chi Rust: bo nho dem lon tdm-big-v2 (chi goi bo tinh), XOA tdm-big-v1 cu (Pyodide + numpy/scipy ~35 MB);
+// khong dong vao /py/ (tdmp-*) va /beta/ (tdmb-*). Dang nhap da ghi nho + bang lieu da luu nam o IndexedDB -> khong bi xoa.
+// sw.js -- Service Worker: luu san giao dien + goi bo tinh de mo nhanh va dung duoc khi mat mang.
 // * Giao dien + manifest bo tinh: lay MANG TRUOC (luon nhan ban moi nhat), mat mang -> dung ban da luu.
-// * Pyodide (ten file co so phien ban) + goi bo tinh (engine-<phien ban>.bin): lay BO NHO TRUOC.
-// 20261128-fe68908c-be4e7e duoc tools/pwa_build.py thay bang ma phien ban -> moi lan dang ban moi, cache cu duoc don.
-const BUILD = '20261128-fe68908c-be4e7e';
+// * Goi bo tinh (engine-<phien ban>.bin, ks-<ma>.wasm): lay BO NHO TRUOC.
+// 20261201-b488cf0c-9ab96a duoc tools/pwa_build.py thay bang ma phien ban -> moi lan dang ban moi, cache cu duoc don.
+const BUILD = '20261201-b488cf0c-9ab96a';
 const SHELL = 'tdm-shell-' + BUILD;
-const BIG = 'tdm-big-v1';
+const BIG = 'tdm-big-v2';
 self.addEventListener('install', (e) => { self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k.startsWith('tdm-shell-') && k !== SHELL) await caches.delete(k);
+    for (const k of await caches.keys())
+      if ((k.startsWith('tdm-shell-') && k !== SHELL) || (k.startsWith('tdm-big-') && k !== BIG)) await caches.delete(k);
     await self.clients.claim();
   })());
 });
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;     // Supabase, ... -> khong can thiep
-  const big = url.pathname.includes('/pyodide/') || /\/engine\/(engine-[^/]+\.bin|ks-[^/]+\.zip)$/.test(url.pathname);
+  const scope = new URL(self.registration.scope).pathname;                      // GĐ6b: /py/ va /beta/ co service worker rieng
+  if (url.pathname.startsWith(scope + 'py/') || url.pathname.startsWith(scope + 'beta/')) return;
+  const big = /\/engine\/(engine-[^/]+\.bin|ks-[^/]+\.(zip|wasm))$/.test(url.pathname);
   if (big) {
     e.respondWith((async () => {
       const c = await caches.open(BIG);
