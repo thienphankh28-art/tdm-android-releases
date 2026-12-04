@@ -1,10 +1,10 @@
 {
- "versionCode": 35,
- "versionName": "0.27.0",
- "apk": "https://github.com/thienphankh28-art/tdm-android-releases/releases/download/v0.27.0/tdm-amg-0.27.0.apk",
- "sha256": "83a1aba2c06bb61e1044b0eefb63af2978002fb016c810a0e5b24a99f584afb5",
- "size": 3191261,
- "notes": "TDM AMG 0.27.0\n\n- Bộ tính mới viết bằng Rust (cùng bộ tính với bản iPhone): tính Bayes, tucuxi, chuỗi liều, tính liều kháng sinh nhanh hơn nhiều; mở app nhanh hơn; dung lượng app nhỏ hơn nhiều.\n- Kết quả giống bộ tính cũ (đã đối chiếu tự động trên hàng chục nghìn ca).\n- Giao diện không đổi.",
+ "versionCode": 36,
+ "versionName": "0.27.1",
+ "apk": "https://github.com/thienphankh28-art/tdm-android-releases/releases/download/v0.27.1/tdm-amg-0.27.1.apk",
+ "sha256": "16f27ae6c3bb341670d63549d7d01dbc160a278d330e4856c116bbfaadcfe913",
+ "size": 3267833,
+ "notes": "TDM AMG 0.27.1\n\n- Tab 1 (Bayesian aminoglycosid): cải thiện bước tìm thông số cá thể — thêm bước tinh chỉnh như bản máy tính và nhiều điểm khởi đầu hơn, nên luôn tìm đúng kết quả tốt nhất kể cả với dữ liệu khó (trước đây một số ca hiếm cho kết quả kém hơn bản máy tính).\n- Kết quả thường gặp không đổi; vẫn nhanh hơn bộ tính Python cũ 2–4 lần.\n- Giao diện không đổi.",
  "required": false,
- "date": "2026-12-01"
+ "date": "2026-12-04"
 }
