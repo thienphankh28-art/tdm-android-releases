@@ -1,10 +1,10 @@
 {
- "versionCode": 37,
- "versionName": "0.27.2",
- "apk": "https://github.com/thienphankh28-art/tdm-android-releases/releases/download/v0.27.2/tdm-amg-0.27.2.apk",
- "sha256": "0730d1cada116e03466ec418886f958ba1c831c28a2867a27f2575f61c1c8e54",
+ "versionCode": 38,
+ "versionName": "0.27.3",
+ "apk": "https://github.com/thienphankh28-art/tdm-android-releases/releases/download/v0.27.3/tdm-amg-0.27.3.apk",
+ "sha256": "8f1638595f00522caf1faaa3ab7eef58950b64b96c25e47145499ab75fed8ac2",
  "size": 3448333,
- "notes": "TDM AMG 0.27.2\n\n- Bayes (Tab 1 aminoglycosid và Tab 4 vancomycin): bước tìm thông số cá thể nay dùng đúng thuật toán của bản máy tính (L-BFGS-B và SLSQP của scipy), cùng điểm khởi đầu và cách chọn kết quả — app, iPhone và máy tính cho cùng kết quả.\n- Sửa một số ca hiếm (nồng độ rất thấp, 1 mẫu, gộp nhiều lần TDM) trước đây cho kết quả kém hơn bản máy tính.\n- Kết quả thường gặp không đổi. Giao diện không đổi.",
+ "notes": "TDM AMG 0.27.3\n\n- Gợi ý liều khởi đầu (vancomycin): chỉ hiện thẻ TB 3 mô hình; từng mô hình (Goti, Collin, Yamamoto) ẩn trong ô chọn «Xem từng mô hình», chọn mô hình nào mới hiện thẻ mô hình đó.\n- Chỉ thay đổi giao diện, kết quả tính không đổi.",
  "required": false,
- "date": "2026-12-05"
+ "date": "2026-12-09"
 }
