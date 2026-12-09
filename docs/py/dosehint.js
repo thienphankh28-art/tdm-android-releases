@@ -1,6 +1,7 @@
 // Cập nhật: 28/11/2026 — v0.26.0 (giống DoseHint.kt và Tab 4 V28.11.26d trên máy tính)
 // Cập nhật: 28/11/2026 20:50 — v0.26.1: chế độ tự nhập làm mờ ô AUC/khoảng cách/làm tròn/liều nạp (giống desktop); nhãn liều nạp ngắn
 // Cập nhật: 28/11/2026 21:20 — v0.26.2: tự nhập bị chặn -> hộp đỏ chữ đậm (giống desktop V28.11.26f)
+// Cập nhật: 09/12/2026 20:45 — chỉ hiện thẻ TB 3 mô hình; từng mô hình ẩn trong danh sách chọn «Xem từng mô hình», chọn mới hiện
 // «💡 Gợi ý liều khởi đầu»: SCr/urê LÚC BẮT ĐẦU dùng vancomycin. Hai chế độ: gợi ý theo AUC đích / tự nhập liều
 // -> ước tính AUC từng mô hình. Tính toán do Python (mobile_vanco.v_dose_hint) -> cùng kết quả với bản máy tính.
 // Dùng các hàm chung của ui.js / app.js: ui, Col, g, el, add, openModal, py.
@@ -19,7 +20,8 @@ function doseHint(vs) {
   const f = (x, d = 0) => (typeof x !== 'number' || isNaN(x) ? '--' : x.toFixed(d).replace('.', ','));
   const h = (x) => g(Math.round(x * 100) / 100).replace('.', ',');
   const tinfOf = (dose) => (dose > 0 ? Math.max(1, Math.ceil(dose / 1000 - 1e-9)) : 0);
-  let lastTb = null, res = null;
+  const HIDE = '— Ẩn —';
+  let lastTb = null, res = null, selModel = HIDE;   // mô hình đang chọn xem (reset khi mở lại hộp)
   const m = openModal('💡 Gợi ý liều khởi đầu', [{ label: '✖ Đóng', color: Col.gray, onClick: (close) => close() }]);
   m.body.parentNode.classList.add('full');
   const body = m.body;
@@ -30,8 +32,8 @@ function doseHint(vs) {
   };
   const kv = (p, k, v, color) => { ui.text(p, k, 12, Col.muted, false, 4); ui.text(p, v, 16, color, true, 0); };
   const aucColor = (x) => (typeof x !== 'number' || isNaN(x) ? Col.text : (x >= 400 && x <= 600 ? Col.green : Col.red));
-  const card = (o, custom, child) => {
-    const c = ui.card(res, 8);
+  const card = (parent, o, custom, child) => {
+    const c = ui.card(parent, 8);
     if (o.tb) c.style.border = '2px solid ' + (custom ? ORANGE : Col.green);
     const t = ui.text(c, '', 15, o.tb ? (custom ? ORANGE : Col.green) : Col.text, false, 0);
     add(t, el('b', null, o.label));
@@ -52,7 +54,18 @@ function doseHint(vs) {
     ui.hint(res, r.info || '');
     const rows = r.rows || [];
     lastTb = rows.find((x) => x.tb) || rows[0] || null;
-    rows.filter((x) => x.tb).concat(rows.filter((x) => !x.tb)).forEach((o) => card(o, r.custom, r.child));
+    rows.filter((x) => x.tb).forEach((o) => card(res, o, r.custom, r.child));
+    // từng mô hình: ẩn, chỉ hiện mô hình người dùng chọn trong danh sách
+    const ms = rows.filter((x) => !x.tb);
+    if (ms.length) {
+      const labs = [HIDE].concat(ms.map((x) => x.label));
+      if (!labs.includes(selModel)) selModel = HIDE;
+      const box = add(res, el('div', 'vbox'));
+      const holder = add(res, el('div', 'vbox'));
+      const draw = () => { holder.innerHTML = ''; const o = ms.find((x) => x.label === selModel); if (o) card(holder, o, r.custom, r.child); };
+      ui.choice(box, `Xem từng mô hình (${ms.length})`, labs, selModel, (_, v) => { selModel = v; draw(); });
+      draw();
+    }
     (r.msgs || []).forEach((o) => msgBox(o.text, o.ok));
   };
   const calc = () => {
