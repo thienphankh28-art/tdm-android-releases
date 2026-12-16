@@ -44,8 +44,9 @@ function doseHint(vs) {
     if (child) line += ` · ${f(o.mgkg_day, 0)} mg/kg/ngày`;
     ui.text(c, line, 16, Col.text, true, 4);
     const r3 = ui.row(c);
-    kv(ui.cell(r3), 'AUC24 ổn định', f(o.auc_ss), custom ? aucColor(o.auc_ss) : Col.text);
+    // 16/12/2026: theo phần mềm máy tính V16.12.26 — «AUC ngày 1» lên trước, «AUC24 ổn định» -> «AUC cân bằng»
     kv(ui.cell(r3), 'AUC ngày 1', f(o.auc_day1), custom ? aucColor(o.auc_day1) : Col.text);
+    kv(ui.cell(r3), 'AUC cân bằng', f(o.auc_ss), custom ? aucColor(o.auc_ss) : Col.text);
     kv(ui.cell(r3), 'Đáy / đỉnh', `${f(o.trough, 1)} / ${f(o.peak, 1)}`, Col.text);
   };
   const show = (r) => {
