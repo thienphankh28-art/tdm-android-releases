@@ -1,14 +1,15 @@
 // Cập nhật: 28/11/2026 — v0.26.0 (giống DoseHint.kt và Tab 4 V28.11.26d trên máy tính)
 // Cập nhật: 28/11/2026 20:50 — v0.26.1: chế độ tự nhập làm mờ ô AUC/khoảng cách/làm tròn/liều nạp (giống desktop); nhãn liều nạp ngắn
 // Cập nhật: 28/11/2026 21:20 — v0.26.2: tự nhập bị chặn -> hộp đỏ chữ đậm (giống desktop V28.11.26f)
+// Cập nhật: 21/12/2026 20:30 — v0.27.5: «t½» → «T1/2» (T1/2 = ln2/β; giống DoseHint.kt và Tab 4 V20.12.26f)
 // Cập nhật: 09/12/2026 20:45 — chỉ hiện thẻ TB 3 mô hình; từng mô hình ẩn trong danh sách chọn «Xem từng mô hình», chọn mới hiện
 // «💡 Gợi ý liều khởi đầu»: SCr/urê LÚC BẮT ĐẦU dùng vancomycin. Hai chế độ: gợi ý theo AUC đích / tự nhập liều
 // -> ước tính AUC từng mô hình. Tính toán do Python (mobile_vanco.v_dose_hint) -> cùng kết quả với bản máy tính.
 // Dùng các hàm chung của ui.js / app.js: ui, Col, g, el, add, openModal, py.
 function doseHint(vs) {
   const ORANGE = '#BC4C00';
-  const TAU_A = [['Theo eCrCl (PNT)', 'ecrcl'], ['Theo t½ từng mô hình', 'thalf'], ['q8h', '8'], ['q12h', '12'], ['q24h', '24'], ['q48h', '48']];
-  const TAU_C = [['q6h', '6'], ['q8h', '8'], ['q12h', '12'], ['Theo t½ từng mô hình', 'thalf']];
+  const TAU_A = [['Theo eCrCl (PNT)', 'ecrcl'], ['Theo T1/2 từng mô hình', 'thalf'], ['q8h', '8'], ['q12h', '12'], ['q24h', '24'], ['q48h', '48']];
+  const TAU_C = [['q6h', '6'], ['q8h', '8'], ['q12h', '12'], ['Theo T1/2 từng mô hình', 'thalf']];
   const RND_A = [['250 mg', '250'], ['125 mg', '125'], ['500 mg', '500']];
   const RND_C = [['10 mg', '10'], ['25 mg', '25'], ['50 mg', '50']];
   const LD_A = [['25 mg/kg (≤ 3 g)', '25'], ['20 mg/kg (≤ 3 g)', '20'], ['30 mg/kg (≤ 3 g)', '30'],
@@ -37,7 +38,7 @@ function doseHint(vs) {
     if (o.tb) c.style.border = '2px solid ' + (custom ? ORANGE : Col.green);
     const t = ui.text(c, '', 15, o.tb ? (custom ? ORANGE : Col.green) : Col.text, false, 0);
     add(t, el('b', null, o.label));
-    const sm = add(t, el('span', null, ` · CL ${f(o.cl, 2)} L/h · V ${f(o.v, 0)} L · t½ ${f(o.t_half, 1)} h`));
+    const sm = add(t, el('span', null, ` · CL ${f(o.cl, 2)} L/h · V ${f(o.v, 0)} L · T1/2 ${f(o.t_half, 1)} h`));
     sm.style.fontSize = '12px'; sm.style.color = Col.muted;
     const ldTi = o.ld_tinf != null ? o.ld_tinf : tinfOf(o.ld);
     let line = (o.ld > 0 ? `Nạp ${g(o.ld)} mg (${h(ldTi)} h) → ` : '') + `${g(o.md)} mg q${g(o.tau)}h (${h(o.tinf)} h)`;
