@@ -1383,7 +1383,8 @@ const VancoSteps = {
       ['OFV_final', k.ofv], ['k10 (h⁻¹)', k.k10], ['k12 (h⁻¹)', k.k12], ['k21 (h⁻¹)', k.k21], ['α (h⁻¹)', k.alpha], ['β (h⁻¹)', k.beta]].map(([a, b]) => [a, String(b ?? '')]));
     const c2 = ui.card(box);
     ui.header(c2, 'AUC24h');
-    ui.metrics(c2, [['AUC24h ngày TDM (mg·h/L)', String(r.auc_day ?? '')], ['AUC24h khi cân bằng (mg·h/L)', String(r.auc_current ?? '')]]);
+    ui.metrics(c2, [['AUC24h ngày TDM (mg·h/L)', String(r.auc_day ?? '')], ['AUC24h khi cân bằng (mg·h/L)', String(r.auc_current ?? '')],
+      ['T1/2 (h)', String(r.t_half ?? '--')]]);   // v0.27.5: T1/2 = ln2/β (giống Tab 4 V20.12.26)
     ui.text(c2, r.auc_day_info || '', 12, Col.muted, false, 6);
     if (r.chart) {
       const cc = ui.card(box);
