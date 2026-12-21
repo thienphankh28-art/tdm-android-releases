@@ -1,10 +1,10 @@
 {
- "versionCode": 39,
- "versionName": "0.27.4",
- "apk": "https://github.com/thienphankh28-art/tdm-android-releases/releases/download/v0.27.4/tdm-amg-0.27.4.apk",
- "sha256": "693dd73888680ce54f18a6c9892b9b38c64e131db22400dca7392d686cd7e23e",
- "size": 3448333,
- "notes": "TDM AMG 0.27.4\n\n- Gợi ý liều khởi đầu (vancomycin): «AUC ngày 1» hiện trước, «AUC24 ổn định» đổi tên thành «AUC cân bằng» (giống phần mềm máy tính).\n- Chỉ thay đổi giao diện, kết quả tính không đổi.",
+ "versionCode": 40,
+ "versionName": "0.27.5",
+ "apk": "https://github.com/thienphankh28-art/tdm-android-releases/releases/download/v0.27.5/tdm-amg-0.27.5.apk",
+ "sha256": "5dea38f30c29980edf93c878acce41b251f8f926bd57d268d2807d2f01103814",
+ "size": 3450605,
+ "notes": "TDM AMG 0.27.5\n\n- Vancomycin — Gợi ý liều khởi đầu: T1/2 từng mô hình tính bằng ln2/β (dòng TB 3: β từ CL/Vc/Vp/Q trung bình); khoảng đưa liều «Theo T1/2 từng mô hình» dùng T1/2 này; nhãn «t½» đổi thành «T1/2».\n- Vancomycin — Kết quả Bayes: thêm ô «T1/2 (h)»; CL và Cpred hiện 2 chữ số thập phân, AUC24h ngày TDM và AUC24h khi cân bằng hiện 1 chữ số.\n- Lưu Cloud giữ AUC24h ngày TDM đầy đủ số lẻ.\n- Giống phần mềm máy tính Tab 4 V20.12.26f. Đã thử qua bản beta.",
  "required": false,
- "date": "2026-12-16"
+ "date": "2026-12-21"
 }
