@@ -1,10 +1,10 @@
 {
- "versionCode": 40,
- "versionName": "0.27.5",
- "apk": "https://github.com/thienphankh28-art/tdm-android-releases/releases/download/v0.27.5/tdm-amg-0.27.5.apk",
- "sha256": "5dea38f30c29980edf93c878acce41b251f8f926bd57d268d2807d2f01103814",
- "size": 3450605,
- "notes": "TDM AMG 0.27.5\n\n- Vancomycin — Gợi ý liều khởi đầu: T1/2 từng mô hình tính bằng ln2/β (dòng TB 3: β từ CL/Vc/Vp/Q trung bình); khoảng đưa liều «Theo T1/2 từng mô hình» dùng T1/2 này; nhãn «t½» đổi thành «T1/2».\n- Vancomycin — Kết quả Bayes: thêm ô «T1/2 (h)»; CL và Cpred hiện 2 chữ số thập phân, AUC24h ngày TDM và AUC24h khi cân bằng hiện 1 chữ số.\n- Lưu Cloud giữ AUC24h ngày TDM đầy đủ số lẻ.\n- Giống phần mềm máy tính Tab 4 V20.12.26f. Đã thử qua bản beta.",
+ "versionCode": 41,
+ "versionName": "0.28.0",
+ "apk": "https://github.com/thienphankh28-art/tdm-android-releases/releases/download/v0.28.0/tdm-amg-0.28.0.apk",
+ "sha256": "4305884999b1562a68825420c3f829ac8958c29216c603177a108a05a5458fad",
+ "size": 3476733,
+ "notes": "TDM AMG 0.28.0\n\n- Vancomycin — bước «Liều mới & dự đoán»: thêm ô «Tạm ngưng» để dự đoán nồng độ khi không dùng thêm liều nào sau liều cuối đã nhập.\n- Kết quả theo hậu nghiệm mô hình đang chọn, Goti, Collin, Yamamoto (thêm Komatsu khi BMI ≥ 25; trẻ em 1 mô hình): nồng độ +12 đến +72 h và thời gian xuống dưới ngưỡng (mặc định 10 μg/mL, sửa được).\n- Lưu ý: giả định CL không đổi từ lần TDM cuối. Nếu chức năng thận đang giảm, nồng độ thực tế giảm chậm hơn.\n- Giống phần mềm máy tính Tab 4 V22.12.26. Đã thử qua bản beta.",
  "required": false,
- "date": "2026-12-21"
+ "date": "2026-12-22"
 }
