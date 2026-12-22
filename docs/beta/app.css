@@ -79,3 +79,8 @@ button:disabled { opacity: .5; }
 /* v0.22.0: chế độ Trẻ em — thêm cột mg/kg/ngày ở bảng so sánh phác đồ */
 .pmx.pmx-kid { grid-template-columns: 1.5fr 0.95fr repeat(4, minmax(0, 1fr)) 1.2fr; }
 .pmx-mk { text-align: center; font-weight: 700; font-size: 13px; color: #1f2328; }
+/* v0.28.0: «Tạm ngưng» */
+.stp { display: block; width: 100%; font: inherit; font-size: 14px; text-align: left; color: var(--text); background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-top: 8px; }
+button.stp { cursor: pointer; } .stp.sel { background: #f5f0ff; border: 2px solid #8250df; }
+.stp-g { display: grid; gap: 4px; margin-top: 6px; text-align: center; align-items: center; } .stp-m { font-size: 12px; color: var(--muted); }
+.stp-t { display: grid; grid-template-columns: 1.4fr 1.1fr 1.3fr; gap: 8px 6px; margin-top: 8px; } .stp-t > :nth-child(3n+2) { text-align: center; } .stp-t > :nth-child(3n) { text-align: right; }
