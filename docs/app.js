@@ -544,6 +544,7 @@ class VancoState {
     this.scr = [ScrRow()]; this.doses = []; this.meas = [];
     this.newDose = '1000'; this.newTau = '12'; this.newTinf = '1'; this.target = '';
     this.result = null; this.newRes = null; this.history = null; this.selected = new Set();
+    this.stop = false; this.stopThr = '10'; this.stopRes = null; this.stopSel = 0;   // v0.28.0: «Tạm ngưng» (giống Tab 4 V22.12.26)
     // v0.26.0: Gợi ý liều khởi đầu (giống Tab 4 V28.11.26d) — trong VancoState nên tự reset khi mở BN khác
     this.dhAuc = '500'; this.dhTau = ''; this.dhRound = ''; this.dhLd = ''; this.dhCustom = false;
     this.cLd = ''; this.cLdTi = ''; this.cMd = ''; this.cMdTi = ''; this.cTau = '';
@@ -572,7 +573,7 @@ class VancoState {
     this.doses = (f.doses || []).map((o) => VDoseRow(o.given_at || '', optStr(o, 'dose_mg'), optStr(o, 'tau_h', '12'), optStr(o, 't_inf_h', '1')));
     this.meas = (f.measurements || []).map((o) => VMeasRow(optStr(o, 'c_obs'), o.t_obs || '', !!o.selected));
     if (!this.scr.length) this.scr.push(ScrRow()); if (!this.doses.length) this.doses.push(VDoseRow()); if (!this.meas.length) this.meas.push(VMeasRow());
-    this.result = null; this.newRes = null; this.selected = new Set();
+    this.result = null; this.newRes = null; this.selected = new Set(); this.stop = false; this.stopRes = null;
   }
 }
 
@@ -1349,7 +1350,7 @@ const VancoSteps = {
     const run = ui.button(btnHolder, '🧮 Chạy tối ưu Bayes', Col.purple, 10, () => {
       ui.setStatus(status, 'Đang chạy tối ưu Bayes…'); box.innerHTML = '';
       py('v_solve', vs.json(), (r) => {
-        vs.result = r.ok ? r : null; vs.proj = null; vs.lastMsg = '';
+        vs.result = r.ok ? r : null; vs.proj = null; vs.stopRes = null; vs.stopSel = 0; vs.lastMsg = '';
         this.renderResult(box, status, r);
       });
     });
@@ -1407,7 +1408,9 @@ const VancoSteps = {
     vs.extraRegs = vs.extraRegs || [];
     // ---- phac do so sanh (v0.13.0)
     const c = ui.card(p);
-    ui.header(c, 'Phác đồ so sánh');
+    ui.header(c, vs.stop ? 'Tạm ngưng vancomycin' : 'Phác đồ so sánh');
+    ui.check(c, 'Tạm ngưng (không dùng thêm liều nào)', vs.stop, (b) => { vs.stop = b; redraw(); });   // v0.28.0
+    if (vs.stop) { this.buildStop(p, c); return; }
     ui.hint(c, 'Phác đồ mới bắt đầu từ: giờ liều cuối đã nhập + τ mới. Dòng «đang dùng» được thêm tự động.');
     this.applyChildDefaultDose();                                    // v0.22.0: hồ sơ trẻ em vừa tải -> 15 mg/kg q6h
     const r1 = ui.row(c);
@@ -1435,6 +1438,60 @@ const VancoSteps = {
     };
     ui.button(c, '🧮 TÍNH DỰ ĐOÁN', Col.purple, 10, project);
     if (vs.proj) { this.matrix(p, vs.proj); this.detail(p, vs.proj); } else project();
+  },
+  // ---- v0.28.0: «Tạm ngưng» (giống Tab 4 V22.12.26, VancoSteps.kt) — nồng độ khi không dùng thêm liều sau liều cuối
+  buildStop(p, c) {
+    const vs = App.vs;
+    ui.hint(c, 'Coi liều cuối đã nhập là liều cuối cùng đã dùng — cần nhập đủ các liều đã dùng thật.');
+    ui.field(c, 'Ngưỡng nồng độ (μg/mL)', vs.stopThr, (v) => { vs.stopThr = v; });
+    const st = ui.status(c);
+    const run = () => {
+      ui.setStatus(st, 'Đang chạy Bayes các mô hình…', 'info');
+      py('v_stop', { thr: vs.stopThr }, (r) => {
+        if (!r.ok) { vs.stopRes = null; ui.setStatus(st, r.message, r.level || 'warn'); return; }
+        vs.stopRes = r; redraw();
+      });
+    };
+    ui.button(c, '🧮 TÍNH DỰ ĐOÁN', Col.purple, 10, run);
+    const r = vs.stopRes;
+    if (!r) { run(); return; }
+    ui.text(c, 'Liều cuối đã nhập: ' + r.last, 14, Col.text, true, 8);
+    const w = add(c, el('div', 'pban st-low', '⚠️ Giả định CL không đổi từ lần TDM cuối. Nếu chức năng thận đang giảm, nồng độ thực tế giảm chậm hơn. ' +
+      'Nên đo lại nồng độ trước khi dùng lại thuốc.'));
+    w.style.fontWeight = '400'; w.style.fontSize = '13px';
+    const items = r.items || [];
+    ui.hint(p, `Nồng độ (μg/mL) tính từ lúc bắt đầu truyền liều cuối. Nền xanh: đã dưới ${r.thr}. Bấm 1 thẻ để xem đủ các mốc.`);
+    items.forEach((o, i) => this.stopCard(p, o, i, r.thr));
+    const sel = items[Math.min(Math.max(vs.stopSel || 0, 0), items.length - 1)];
+    const cc = ui.card(p, 10);
+    ui.header(cc, 'Cpred tại thời điểm chọn');
+    ui.hint(cc, 'Khi tạm ngưng · mô hình: ' + sel.label);
+    ui.dateTime(cc, 'Thời điểm (bỏ trống = 24 h sau liều cuối)', vs.target, (v) => { vs.target = v; }, true);
+    const res = add(cc, ui.vbox());
+    const calc = () => py('v_stop_cpred', { model: sel.model, target: vs.target }, (q) => {
+      res.innerHTML = '';
+      if (!q.ok) { ui.text(res, q.message || '', 14, Col.amber); return; }
+      ui.metrics(res, [['Cpred dự đoán (μg/mL)', String(q.cpred ?? '')]]);
+      ui.text(res, q.cpred_note || '', 12, Col.muted, false, 6);
+    });
+    ui.button(cc, 'Tính Cpred', Col.blue, 8, calc);
+    calc();
+  },
+  /** 1 thẻ / mô hình: +24, +48, +72 h và thời gian xuống dưới ngưỡng; thẻ đang chọn mở đủ các mốc. */
+  stopCard(p, o, i, thr) {
+    const vs = App.vs, open = i === vs.stopSel;
+    const c = add(p, el(open ? 'div' : 'button', 'stp' + (open ? ' sel' : '')));
+    add(c, el('b', null, o.label + (o.main ? ' (đang chọn)' : '')));
+    if (o.missing) { add(c, el('div', 'stp-m', o.missing)); return; }
+    const conc = o.conc.filter((d) => open || [24, 48, 72].includes(d.h));
+    const g1 = add(c, el('div', 'stp-g')); g1.style.gridTemplateColumns = `repeat(${conc.length}, minmax(0, 1fr)) 1.5fr`;
+    conc.forEach((d) => add(g1, el('div', 'stp-m', `+${d.h} h`))); add(g1, el('div', 'stp-m', 'Xuống < ' + thr));
+    conc.forEach((d) => add(g1, el('div', 'pchip' + (d.low ? ' st-ok' : ''), d.c))); add(g1, el('b', null, o.thr_text));
+    if (!open) { c.addEventListener('click', (ev) => { ev.preventDefault(); vs.stopSel = i; redraw(); }); return; }
+    add(c, el('div', 'stp-m', `CL ${o.cl} L/h · T1/2 ${o.t_half}`)).style.marginTop = '8px';
+    const t = add(c, el('div', 'stp-t'));
+    ['Xuống dưới', 'Sau liều cuối', 'Thời điểm'].forEach((x) => add(t, el('div', 'stp-m', x)));
+    o.below.forEach((b) => [`${b.x} μg/mL${b.thr ? ' (ngưỡng)' : ''}`, b.h, b.when].forEach((x) => add(t, el(b.thr ? 'b' : 'div', null, x))));
   },
   matrix(p, pr) {
     const vs = App.vs, items = pr.items || [];

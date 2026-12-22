@@ -1,12 +1,12 @@
 {
- "version": "20261221-9b6136c7",
- "file": "engine-20261221-9b6136c7.bin",
- "sha256": "9b6136c70727b30e0045b422cf840afcd588b8025cedb0faae39c66bf7be2792",
- "key": "oLBYe8pHbkEEuBxffvtWnE5nGLZ7uZrcO1VdWt3ODqYp7kcetSDAK0ZuQ4g5lAHCkW9L6VZOzlHScm8XdOsRFV4kPBWDgKBUKsBihsFQAiBHPN3kOkyyXdJRLjlsgob870nK20bgUobjFncncKG2q34ior4A3JM/duT/1p3GOZXB0McYLyoM007/AfAQKit/gL2Rd3fF9KfpckpFUbkFFO2kyrAw3l5KHuQTLUgCJSlvstNd0ZLt9N1f48wuT807B/LfbJ6vebJHRyB88sffjra5GjydbU0giNOTXXX6ygdczv+OeVVQYDT3kXj4jnCHBJ9PZhmhqjnGOB0jBt+RCpNDNED/WOVE1B9kxD4rGveGdQpRalDFFfs7gd9m3uRIlvbExRcDI1b/UmnteAh1fc1zblYFxby8R7+rtBcFHB2j/0YtiU//yFYjb6TZc8MUxAABtb3jg57clwGp3B+OcQ053aOD8mpvuJee49nuX9bXlLX0mGek0bCLLtwBChDE",
- "iv": "Af9oGmvhbeAoXZXm",
+ "version": "20261222-91a68fa1",
+ "file": "engine-20261222-91a68fa1.bin",
+ "sha256": "91a68fa1be5c63e3873ba911e048bd459260dde69ce6affb9c3b6243d948d06e",
+ "key": "XzZmzYjr3AFdR8Cmh4f8H9Eh1rsFpcdZSs6WPbeWco8CD9myxrnWaj7U5Sv8O16TFO6IVGPnWlp/auyCmlhs4WOGEvTfJ7INofkemRvyuhx/hTcGfX73j61523HCjULMjuMUyg7FIuajkejeR5eS56n6DFJjW55jQthyNXWc2UkcradNV6dGIB51aLypIREETrA0tXztGvxISoiGXOP+ukrHJv8GlMK0lswwNWg8pKsvcAcPmPv8O9dX4nkLlNeY5+j/8Y1XDf+tWap2RlnJ09Uuy534787PyCALWFsrxojEB3wHsfVoq7kwgVluVSwHsndD8pCJHEVE2zBkvCwZ2uTSbYaLX1Lw9JaJ+tEfJr6o9RY3MYjXyVjI0Fs7pEpvGrPCW/kiEjeTrpRdwiHeUNf1gXSRJRQ828ZDYAfdVSbMlKuoD9DCOjDggoA0Sej11HjrBMu6tUOcp09P7zxujEvsqugwqlXXb66Wg3U3TJLO6IzVY442usQgjVdY20Zd",
+ "iv": "QAJ6Emr69O0rtIs0",
  "files": 1,
  "format": "rust-wasm",
- "built": "2026-12-21T13:25:09.519266+00:00",
+ "built": "2026-12-22T00:53:05.428721+00:00",
  "ks": {
   "file": "ks-cd5d55033992.wasm",
   "sha256": "cd5d550339928246dafdac75cceabb7cc1721a12260003f00d373770e27c0314",
