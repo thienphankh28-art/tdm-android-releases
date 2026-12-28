@@ -21,7 +21,7 @@ Các bản trong repo này được đăng tự động, nên lịch sử commit
 Từ 28/12/2026, commit ghi đúng tên và email của tác giả.
 
 ## Thành phần của bên thứ ba
-Các mô hình dược động học đã công bố, thư viện mã nguồn mở, tệp mô hình Tucuxi (.tdd) và tài liệu tham khảo mà phần mềm sử dụng thuộc về tác giả và giấy phép tương ứng của chúng.
+Các mô hình dược động học đã công bố, thư viện mã nguồn mở và tài liệu tham khảo mà phần mềm sử dụng thuộc về tác giả và giấy phép tương ứng của chúng.
 
 ---
 Cập nhật: 28/12/2026
