@@ -4,7 +4,7 @@
  "apk": "https://github.com/thienphankh28-art/tdm-android-releases/releases/download/v0.29.0/tdm-amg-0.29.0.apk",
  "sha256": "04ff592746f4b05e84181096ee24817eb900536b82e59e07bc9c43b01829a4ed",
  "size": 3508221,
- "notes": "TDM AMG 0.29.0\n\n- Vancomycin — mỗi lần chạy Bayes, app tính thêm Goti, Collin, Yamamoto (thêm Komatsu khi BMI ≥ 25) và MAA; xem ở thẻ «So sánh các mô hình».\n- MAA (TB đều) = trung bình đều CL, Vc, Vp, Q hậu nghiệm của Goti, Collin, Yamamoto. Thiếu 1 trong 3 mô hình thì không có MAA. Không dùng cho trẻ em.\n- Đồ thị: tích để vẽ thêm đường của MAA và các mô hình khác.\n- «Liều mới & dự đoán»: chọn mô hình dùng để tính; «Tạm ngưng» có thêm MAA.\n- Số trong các ô màu đậm và rõ hơn. Kết quả của mô hình đang chọn và dữ liệu lưu Cloud không đổi.\n- Giống phần mềm máy tính Tab 4 V27.12.26. Đã thử qua bản beta.",
+ "notes": "TDM AMG 0.29.0\n\n- Vancomycin — mỗi lần chạy Bayes, app tính thêm Goti, Collin, Yamamoto (thêm Komatsu khi BMI ≥ 25) và MAA; xem ở thẻ «So sánh các mô hình».\n- MAA (TB đều) = trung bình đều CL, Vc, Vp, Q hậu nghiệm của Goti, Collin, Yamamoto. Thiếu 1 trong 3 mô hình thì không có MAA. Không dùng cho trẻ em.\n- Đồ thị: tích để vẽ thêm đường của MAA và các mô hình khác.\n- «Liều mới & dự đoán»: chọn mô hình dùng để tính; «Tạm ngưng» có thêm MAA.\n- Số trong các ô màu đậm và rõ hơn. Kết quả của mô hình đang chọn và dữ liệu lưu Cloud không đổi.\n- Giống phần mềm máy tính Tab 4 V27.12.26. Đã thử qua bản beta.\n\nTác giả: Dược sĩ Thiên Phan Tại — thienphankh28@gmail.com",
  "required": false,
  "date": "2026-12-28"
 }
