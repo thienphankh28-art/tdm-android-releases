@@ -24,6 +24,7 @@ function drawChart(parent, chart, color) {
     const xs = chart.x || [], ys = chart.y || [], px = chart.px || [], pyv = chart.py || [];
     const ux = chart.ux || [], uy = chart.uy || [];      // v0.20.0: Cobs không dùng (vòng xám)
     if (!xs.length) return;
+    const lines = chart.lines || [];                     // v0.29.0: đường C(t) các mô hình vẽ thêm (nét đứt)
     let xmin = Math.min(...xs), xmax = Math.max(...xs);
     if (px.length) { xmin = Math.min(xmin, ...px); xmax = Math.max(xmax, ...px); }
     if (ux.length) { xmin = Math.min(xmin, ...ux); xmax = Math.max(xmax, ...ux); }
@@ -36,6 +37,7 @@ function drawChart(parent, chart, color) {
     px.forEach((x, i) => { if (x >= xmin) ymax = Math.max(ymax, pyv[i]); });
     ux.forEach((x, i) => { if (x >= xmin) ymax = Math.max(ymax, uy[i]); });
     (chart.hlines || []).forEach((h) => { ymax = Math.max(ymax, h.y); });
+    lines.forEach((l) => l.x.forEach((x, i) => { if (x >= xmin && x <= xmax) ymax = Math.max(ymax, l.y[i]); }));
     ymax *= 1.08; if (ymax <= 0) ymax = 1;
     if (xmax <= xmin) xmax = xmin + 1;
     const sx = (x) => left + (x - xmin) / (xmax - xmin) * (right - left);
@@ -93,6 +95,13 @@ function drawChart(parent, chart, color) {
     c.strokeStyle = color; c.lineWidth = 2.2; c.beginPath();
     xs.forEach((x, i) => { if (i === 0) c.moveTo(sx(x), sy(ys[i])); else c.lineTo(sx(x), sy(ys[i])); });
     c.stroke();
+    c.setLineDash([6, 4]); c.lineWidth = 1.6;
+    lines.forEach((l) => {
+      c.strokeStyle = l.color; c.beginPath();
+      l.x.forEach((x, i) => { if (i === 0) c.moveTo(sx(x), sy(l.y[i])); else c.lineTo(sx(x), sy(l.y[i])); });
+      c.stroke();
+    });
+    c.setLineDash([]); c.lineWidth = 2.2;
     c.fillStyle = Col.red;
     px.forEach((x, i) => { if (x >= xmin) { c.beginPath(); c.arc(sx(x), sy(pyv[i]), 4.5, 0, Math.PI * 2); c.fill(); } });
     c.strokeStyle = 'gray'; c.lineWidth = 1.6;
@@ -102,5 +111,6 @@ function drawChart(parent, chart, color) {
   cv.addEventListener('click', () => { lastDays = !lastDays; render(); });
   requestAnimationFrame(render);
   window.addEventListener('resize', render);
+  wrap.render = render;
   return wrap;
 }

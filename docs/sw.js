@@ -3,8 +3,8 @@
 // sw.js -- Service Worker: luu san giao dien + goi bo tinh de mo nhanh va dung duoc khi mat mang.
 // * Giao dien + manifest bo tinh: lay MANG TRUOC (luon nhan ban moi nhat), mat mang -> dung ban da luu.
 // * Goi bo tinh (engine-<phien ban>.bin, ks-<ma>.wasm): lay BO NHO TRUOC.
-// 20261222-91a68fa1-73a27b duoc tools/pwa_build.py thay bang ma phien ban -> moi lan dang ban moi, cache cu duoc don.
-const BUILD = '20261222-91a68fa1-73a27b';
+// 20261228-71e236e5-4cf47a duoc tools/pwa_build.py thay bang ma phien ban -> moi lan dang ban moi, cache cu duoc don.
+const BUILD = '20261228-71e236e5-4cf47a';
 const SHELL = 'tdm-shell-' + BUILD;
 const BIG = 'tdm-big-v2';
 self.addEventListener('install', (e) => { self.skipWaiting(); });
