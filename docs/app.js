@@ -549,18 +549,30 @@ class VancoState {
     this.stop = false; this.stopThr = '10'; this.stopRes = null; this.stopSel = 0;   // v0.28.0: «Tạm ngưng» (giống Tab 4 V22.12.26)
     // v0.29.0: so sánh mô hình + MAA — kết quả v_models, dòng đang mở, đường vẽ thêm, mô hình dùng ở bước «Liều mới» ('' = đang chọn)
     this.models = null; this.mdOpen = ''; this.curves = new Set([MAA]); this.projModel = '';
+    // v0.30.0: «Đã ngưng thuốc sau liều cuối đã nhập» (giống Tab 4 V30.12.26b) + giờ bắt đầu liều mới
+    this.ngung = false; this.ngungTay = false; this.ngungNote = ''; this.ngungKey = ''; this.start = '';
     // v0.26.0: Gợi ý liều khởi đầu (giống Tab 4 V28.11.26d) — trong VancoState nên tự reset khi mở BN khác
     this.dhAuc = '500'; this.dhTau = ''; this.dhRound = ''; this.dhLd = ''; this.dhCustom = false;
     this.cLd = ''; this.cLdTi = ''; this.cMd = ''; this.cMdTi = ''; this.cTau = '';
     const now = nowHourIso();
     this.doses.push(VDoseRow(now, '1000', '12')); this.doses.push(VDoseRow(isoPlusHours(now, 12), '1000', '12'));
     this.meas.push(VMeasRow('15', isoPlusHours(now, 13)));
+    this.ngungKey = this.lastAt();
+  }
+  lastAt() { const d = lastByTime(this.doses, (x) => x.at); return d ? d.at : ''; }
+  /** Liều cuối đổi (thêm / xoá / sửa giờ) -> tự bỏ tích «Đã ngưng thuốc»; giờ bắt đầu không còn sau liều cuối -> xoá. */
+  ngungSync() {
+    const k = this.lastAt();
+    if (k === this.ngungKey) return;
+    this.ngungKey = k; this.ngung = false; this.ngungTay = false; this.ngungNote = '';
+    const s = parseIso(this.start), l = parseIso(k);
+    if (this.start && (!s || !l || s <= l)) this.start = '';
   }
   json() {
     return { msyt: this.msyt, gender: this.gender, age: this.age, height: this.height, weight: this.weight, method: this.method,
       dialysis: this.dialysis, malignancy: this.malignancy, heelprick: this.heelprick, gpos: this.gpos, hf: this.hf,
       infection: this.infection, new_dose: this.newDose, new_tau: this.newTau, scr: this.scr.map((r) => r.toJson()),
-      child: this.child, age_y: this.ageY, age_m: this.ageM, ga_weeks: this.ga,
+      child: this.child, age_y: this.ageY, age_m: this.ageM, ga_weeks: this.ga, ngung: this.ngung, ngung_tay: this.ngungTay,
       doses: this.doses.map((r) => r.toJson()), measurements: this.meas.map((r) => r.toJson()) };
   }
   applyForm(f) {
@@ -579,6 +591,7 @@ class VancoState {
     if (!this.scr.length) this.scr.push(ScrRow()); if (!this.doses.length) this.doses.push(VDoseRow()); if (!this.meas.length) this.meas.push(VMeasRow());
     this.result = null; this.newRes = null; this.selected = new Set(); this.stop = false; this.stopRes = null;
     this.models = null; this.mdOpen = ''; this.projModel = '';   // v0.29.0
+    this.ngung = !!f.ngung; this.ngungTay = !!f.ngung_tay; this.ngungNote = f.ngung_note || ''; this.ngungKey = this.lastAt(); this.start = '';   // v0.30.0
   }
 }
 
@@ -1124,7 +1137,24 @@ const VancoSteps = {
       { title: 'Liều mới & dự đoán', build: this.buildNewDose.bind(this) },
       { title: 'Lịch sử', build: this.buildSave.bind(this) }];
   },
-  changed() { App.vs.result = null; App.vs.newRes = null; },
+  changed() { App.vs.result = null; App.vs.newRes = null; App.vs.ngungSync(); },
+  /** v0.30.0: ô «Đã ngưng thuốc…» — có ở bước «Liều đã dùng» và thẻ AUC24h, luôn cùng trạng thái. Đã có kết quả -> tính lại ngay AUC, không chạy lại Bayes. */
+  ngungCheck(parent, after) {
+    const vs = App.vs;
+    const i = ui.check(parent, 'Đã ngưng thuốc sau liều cuối đã nhập', vs.ngung, (b) => {
+      vs.ngung = b; vs.ngungTay = true; vs.ngungNote = '';
+      const r0 = vs.result;
+      if (!r0) { after(); return; }
+      py('v_ngung', { ngung: b }, (r) => {
+        if (App.vs !== vs || vs.result !== r0 || vs.ngung !== b) return;   // đã đổi dữ liệu / bấm lại trong lúc chờ
+        if (!r.ok) { vs.result = null; vs.lastMsg = r.message || ''; redraw(); return; }
+        Object.assign(r0, r); vs.models = null; vs.proj = null;
+        after();
+      });
+    });
+    i.parentNode.lastChild.style.fontWeight = '700';
+    if (vs.ngungNote) ui.text(parent, vs.ngungNote, 12.5, Col.muted, false, 3).style.marginLeft = '28px';
+  },
   methods() {
     if (App.vs.child) return this.childMethods();                    // v0.22.0: Trẻ em -> chỉ mô hình nhi
     const m = Array.isArray(App.vmeta.methods) ? App.vmeta.methods : ['Goti 2018', 'Collin 2019'];
@@ -1276,6 +1306,7 @@ const VancoSteps = {
         vs.doses.splice(i + 1, 0, VDoseRow(isoPlusHours(d.at, tau), d.dose, d.tau, d.tinf)); this.changed(); redraw();
       });
     });
+    this.ngungCheck(ui.card(p, 10), () => redraw());               // v0.30.0
     ui.button(p, '📋 Nhập nhiều liều', Col.gray, 12, () => {
       const last = lastByTime(vs.doses, (d) => d.at);
       const tau = (last && toNum(last.tau) > 0) ? toNum(last.tau) : 12;
@@ -1357,6 +1388,7 @@ const VancoSteps = {
       py('v_solve', vs.json(), (r) => {
         vs.result = r.ok ? r : null; vs.proj = null; vs.stopRes = null; vs.stopSel = 0; vs.lastMsg = '';
         vs.models = null; vs.mdOpen = ''; vs.projModel = '';             // v0.29.0
+        if (r.ok) { vs.ngung = !!r.ngung; vs.ngungNote = r.ngung_note || ''; }   // v0.30.0
         this.renderResult(box, status, r);
       });
     });
@@ -1390,9 +1422,10 @@ const VancoSteps = {
       ['OFV_final', k.ofv], ['k10 (h⁻¹)', k.k10], ['k12 (h⁻¹)', k.k12], ['k21 (h⁻¹)', k.k21], ['α (h⁻¹)', k.alpha], ['β (h⁻¹)', k.beta]].map(([a, b]) => [a, String(b ?? '')]));
     const c2 = ui.card(box);
     ui.header(c2, 'AUC24h');
-    ui.metrics(c2, [['AUC24h ngày TDM (mg·h/L)', String(r.auc_day ?? '')], ['AUC24h khi cân bằng (mg·h/L)', String(r.auc_current ?? '')],
+    const mt = ui.metrics(c2, [['AUC24h ngày TDM (mg·h/L)', String(r.auc_day ?? '')], ['AUC24h khi cân bằng (mg·h/L)', String(r.auc_current ?? '')],
       ['T1/2 (h)', String(r.t_half ?? '--')]]);   // v0.27.5: T1/2 = ln2/β (giống Tab 4 V20.12.26)
-    ui.text(c2, r.auc_day_info || '', 12, Col.muted, false, 6);
+    if (r.auc_day_info) add(mt.children[0], el('div', 'gio', r.auc_day_info));   // v0.30.0: «0-24h ngày dd/mm»
+    this.ngungCheck(c2, () => this.renderResult(box, status, r));
     const cmpBox = vs.child ? null : add(box, ui.vbox());            // v0.29.0: bảng so sánh các mô hình + MAA
     let curveBox = null, redrawChart = null;
     if (r.chart) {
@@ -1448,7 +1481,7 @@ const VancoSteps = {
       const g1 = add(b, el('div', 'mdl'));
       const lab = add(g1, el('div', 'pmx-lab')); add(lab, el('b', null, o.label)); if (o.main) add(lab, el('span', null, 'đang chọn'));
       if (o.missing) { const x = add(g1, el('div', 'mdl-miss', o.missing)); x.style.gridColumn = '2 / -1'; return; }
-      add(g1, el('div', 'mdl-n', o.cl)); add(g1, el('div', 'pchip st-' + o.auc_status, o.auc)); add(g1, el('div', 'mdl-n', o.t_half));
+      add(g1, el('div', 'mdl-n', o.cl)); add(g1, el('div', 'pchip st-' + (vs.ngung ? 'nghi' : o.auc_status), o.auc)); add(g1, el('div', 'mdl-n', o.t_half));
       if (open) add(b, el('div', 'mdl-x', o.one_cmt ? `V ${o.vc} L (1 ngăn) · Cpred ${o.cpred} μg/mL` : `Vc ${o.vc} L · Vp ${o.vp} L · Cpred ${o.cpred} μg/mL`));
       b.addEventListener('click', (ev) => { ev.preventDefault(); vs.mdOpen = open ? '' : o.model; this.renderModels(box); });
     });
@@ -1473,8 +1506,8 @@ const VancoSteps = {
     vs.extraRegs = vs.extraRegs || [];
     // ---- phac do so sanh (v0.13.0)
     const c = ui.card(p);
-    ui.header(c, vs.stop ? 'Tạm ngưng vancomycin' : 'Phác đồ so sánh');
-    ui.check(c, 'Tạm ngưng (không dùng thêm liều nào)', vs.stop, (b) => { vs.stop = b; redraw(); });   // v0.28.0
+    ui.header(c, vs.stop ? 'Nồng độ khi ngưng vancomycin' : 'Phác đồ so sánh');
+    ui.check(c, 'Xem nồng độ khi ngưng (không dùng thêm liều nào)', vs.stop, (b) => { vs.stop = b; redraw(); });   // v0.28.0
     if (vs.stop) { this.buildStop(p, c); return; }
     if (!vs.child) {                                                 // v0.29.0: tính theo mô hình nào (mặc định: mô hình đang chọn)
       if (!vs.models) { ui.text(c, 'Đang chạy các mô hình…', 14, Col.muted); this.loadModels(() => redraw()); return; }
@@ -1485,31 +1518,42 @@ const VancoSteps = {
         ui.choice(c, 'Tính theo mô hình', lb, lb[k], (i) => { vs.projModel = ms[i].main ? '' : ms[i].model; vs.proj = null; redraw(); });
       }
     }
-    ui.hint(c, 'Phác đồ mới bắt đầu từ: giờ liều cuối đã nhập + τ mới. Dòng «đang dùng» được thêm tự động.');
+    ui.hint(c, 'Mỗi ngày tính từ 0h đến 24h. Phác đồ mới mặc định bắt đầu từ giờ liều cuối + τ mới; ' +
+      'đã ngưng thuốc thì nhập giờ bắt đầu. Dòng «đang dùng» được thêm tự động.');
     this.applyChildDefaultDose();                                    // v0.22.0: hồ sơ trẻ em vừa tải -> 15 mg/kg q6h
     const r1 = ui.row(c);
-    let mk = null;
+    let mk = null, startEl = null;
+    // v0.30.0: giờ bắt đầu liều mới (giống Tab 4 V30.12.26b)
+    const lbTxt = () => {
+      const tau = toNum(vs.newTau), same = vs.extraRegs.every((x) => toNum(x[1]) === tau);
+      return 'Bắt đầu liều mới ' + (vs.ngung ? '(bắt buộc vì đã ngưng thuốc)'
+        : `(bỏ trống = ${tau > 0 && same ? showIso(isoPlusHours(vs.lastAt(), tau)) : 'giờ liều cuối + τ mới'})`);
+    };
+    const lbStart = () => { if (startEl) startEl.parentNode.previousSibling.textContent = lbTxt(); };
     const refreshMk = () => { if (mk) { const v = this.mgkgDay(vs.newDose, vs.newTau); mk.textContent = v == null ? '' : '= ' + this.vi(v, 1) + ' mg/kg/ngày'; } };
     ui.field(ui.cell(r1), 'Liều (mg)', vs.newDose, (v) => { vs.newDose = v; vs.proj = null; refreshMk(); });
-    ui.field(ui.cell(r1), 'τ (giờ)', vs.newTau, (v) => { vs.newTau = v; vs.proj = null; refreshMk(); });
+    ui.field(ui.cell(r1), 'τ (giờ)', vs.newTau, (v) => { vs.newTau = v; vs.proj = null; refreshMk(); lbStart(); });
     ui.field(ui.cell(r1), 'Tinf (giờ)', vs.newTinf, (v) => { vs.newTinf = v; vs.proj = null; });
     if (vs.child) { mk = ui.text(c, '', 14, Col.text, true, 4); refreshMk(); }
     vs.extraRegs.forEach((g, i) => {
       const rr = ui.row(c);
       ui.field(ui.cell(rr), 'Liều (mg)', g[0], (v) => { g[0] = v; vs.proj = null; });
-      ui.field(ui.cell(rr), 'τ (giờ)', g[1], (v) => { g[1] = v; vs.proj = null; });
+      ui.field(ui.cell(rr), 'τ (giờ)', g[1], (v) => { g[1] = v; vs.proj = null; lbStart(); });
       ui.field(ui.cell(rr), 'Tinf (giờ)', g[2], (v) => { g[2] = v; vs.proj = null; });
       ui.smallButton(ui.cell(rr, 0.45), '✖', Col.gray, () => { vs.extraRegs.splice(i, 1); vs.proj = null; redraw(); });
     });
     if (vs.extraRegs.length < 4) ui.smallButton(c, '+ Thêm phác đồ', Col.purple, () => { vs.extraRegs.push([vs.newDose, vs.newTau, vs.newTinf]); vs.proj = null; redraw(); });
+    startEl = ui.dateTime(c, lbTxt(), vs.start, (v) => { vs.start = v; vs.proj = null; startEl.classList.remove('loi'); }, true);
     const st = ui.status(c);
     const project = () => {
       const regs = [{ dose: vs.newDose, tau: vs.newTau, tinf: vs.newTinf }].concat(vs.extraRegs.map((g) => ({ dose: g[0], tau: g[1], tinf: g[2] })));
-      const pm = vs.projModel;
-      py('v_project', { regimens: regs, include_current: true, model: pm }, (r) => {
-        if (App.vs !== vs || pm !== vs.projModel) return;            // đã đổi mô hình / bệnh nhân trong lúc chờ
-        if (!r.ok) { vs.proj = null; ui.setStatus(st, r.message, r.level || 'warn'); return; }
-        vs.proj = r; vs.projSel = (r.items || []).length > 1 ? 1 : 0; redraw();
+      const pm = vs.projModel, start = vs.start;
+      py('v_project', { regimens: regs, include_current: true, model: pm, start }, (r) => {
+        if (App.vs !== vs || pm !== vs.projModel || start !== vs.start) return;            // đã đổi mô hình / bệnh nhân trong lúc chờ
+        const loi = !r.ok && r.field === 'start';                     // v0.30.0: thiếu / sai giờ bắt đầu -> viền đỏ
+        startEl.classList.toggle('loi', loi);
+        if (!r.ok) { vs.proj = null; ui.setStatus(st, r.message, loi ? 'error' : r.level || 'warn'); return; }
+        r.start_req = start; vs.proj = r; vs.projSel = (r.items || []).length > 1 ? 1 : 0; redraw();
       });
     };
     ui.button(c, '🧮 TÍNH DỰ ĐOÁN', Col.purple, 10, project);
@@ -1541,7 +1585,7 @@ const VancoSteps = {
     const sel = items[Math.min(Math.max(vs.stopSel || 0, 0), items.length - 1)];
     const cc = ui.card(p, 10);
     ui.header(cc, 'Cpred tại thời điểm chọn');
-    ui.hint(cc, 'Khi tạm ngưng · mô hình: ' + sel.label);
+    ui.hint(cc, 'Khi ngưng · mô hình: ' + sel.label);
     ui.dateTime(cc, 'Thời điểm (bỏ trống = 24 h sau liều cuối)', vs.target, (v) => { vs.target = v; }, true);
     const res = add(cc, ui.vbox());
     const calc = () => py('v_stop_cpred', { model: sel.model, target: vs.target }, (q) => {
@@ -1578,25 +1622,28 @@ const VancoSteps = {
     const vs = App.vs, items = pr.items || [];
     const c = ui.card(p, 10);
     ui.header(c, 'So sánh phác đồ — AUC24h (mg·h/L)');
-    const d0 = items[0].days[0];
-    ui.hint(c, `Ngày TDM (${d0.date}, liều đã dùng): ${d0.auc} · CL ${pr.cl} L/h · Mô hình: ${this.projLabel()}`);
+    ui.hint(c, `${pr.d0} · CL ${num(pr.cl, 2)} L/h · Mô hình: ${this.projLabel()}`);
+    if (pr.rest) add(c, el('div', 'ng', pr.rest));                   // v0.30.0: những ngày nghỉ thuốc
+    const cols = pr.cols, sao = pr.first_note ? '*' : '';
     const kid = !!vs.child;                                          // v0.22.0: thêm cột mg/kg/ngày
     const head = add(c, el('div', 'pmx pmx-h' + (kid ? ' pmx-kid' : '')));
-    (kid ? ['Phác đồ', 'mg/kg/ngày', '+1', '+2', '+3', '+4', 'Cân bằng'] : ['Phác đồ', '+1', '+2', '+3', '+4', 'Cân bằng'])
-      .forEach((t, i, arr) => add(head, el('div', i === arr.length - 1 ? 'pmx-ss' : null, t)));
+    (kid ? ['Phác đồ', 'mg/kg/ngày'] : ['Phác đồ']).forEach((t) => add(head, el('div', null, t)));
+    cols.forEach((o) => add(add(head, el('div', null, o.k)), el('span', null, o.date)));   // 4 ngày của liều mới, có ngày dưới +k
+    add(head, el('div', 'pmx-ss', 'Cân bằng'));
     items.forEach((it, i) => {
       const row = add(c, el('button', 'pmx pmx-row' + (i === vs.projSel ? ' sel' : '') + (kid ? ' pmx-kid' : '')));
       const lab = add(row, el('div', 'pmx-lab'));
       add(lab, el('b', null, it.label));
-      const sub = it.current ? 'đang dùng' : (i === vs.projSel ? 'đang xem' : '');
+      const sub = it.current ? (pr.ngung ? 'dùng lại liều cũ' : 'đang dùng') : (i === vs.projSel ? 'đang xem' : '');
       if (sub) add(lab, el('span', null, sub));
       if (kid) { const v = this.mgkgDay(it.dose, it.tau); add(row, el('div', 'pmx-mk', v == null ? '--' : this.vi(v, 1))); }
-      for (let k = 1; k <= 4; k++) add(row, el('div', 'pchip st-' + it.days[k].status, String(it.days[k].auc)));
+      cols.forEach((o) => { const d = it.days[o.i]; add(row, el('div', 'pchip st-' + d.status, d.auc + (d.first ? sao : ''))); });
       add(row, el('div', 'pchip solid st-' + it.ss.status, it.ss.text));
       row.addEventListener('click', (ev) => { ev.preventDefault(); vs.projSel = i; redraw(); });
     });
     const anyRange = items.some((it) => it.ss.range);
     ui.hint(c, 'Nền xanh: 400–600 · đỏ: > 600 · vàng: < 400. Bấm 1 dòng để xem chi tiết từng ngày.' +
+      (sao ? '\n* Ngày đầu dùng lại, chưa đủ 24 h có thuốc.' : '') +
       (anyRange ? '\nτ không chia hết 24 h: AUC mỗi ngày khác nhau — cột «Cân bằng» ghi khoảng thấp nhất–cao nhất.' : '')).style.whiteSpace = 'pre-line';
   },
   detail(p, pr) {
@@ -1605,17 +1652,15 @@ const VancoSteps = {
     const c = ui.card(p, 10);
     ui.header(c, `Chi tiết: ${it.label}, Tinf ${g(it.tinf)} h`);
     ui.hint(c, 'Liều đầu của phác đồ: ' + it.start);
-    const worst = it.days.slice(1).map((d) => d.status).concat([it.ss.status]);
-    const tone = worst.includes('high') ? 'high' : (worst.includes('low') ? 'low' : 'ok');
-    add(c, el('div', 'pban st-' + tone, it.summary));
+    add(c, el('div', 'pban st-' + it.tone, it.summary));
     const tb = add(c, el('div', 'pdt'));
     const hd = add(tb, el('div', 'pdt-row pdt-h'));
-    ['Ngày', 'AUC24h', 'Cmin', 'Đánh giá'].forEach((t) => add(hd, el('div', null, t)));
-    it.days.forEach((d) => {
-      const r = add(tb, el('div', 'pdt-row' + (d.k === 0 ? ' tdm' : '')));
-      const l = add(r, el('div', 'pdt-lab')); add(l, el('b', null, d.label)); add(l, el('span', null, d.date + (d.k === 0 ? ' · đã dùng' : '')));
-      add(r, el('div', 'pdt-auc st-' + d.status, String(d.auc)));
-      add(r, el('div', 'pdt-num', num(d.cmin, 1)));
+    ['Ngày (0h–24h)', 'AUC24h', 'Cmin', 'Đánh giá'].forEach((t) => add(hd, el('div', null, t)));
+    it.rows.forEach((d, i) => {
+      const r = add(tb, el('div', 'pdt-row' + (i === 0 ? ' tdm' : '')));
+      const l = add(r, el('div', 'pdt-lab')); add(l, el('b', null, d.label)); add(l, el('span', null, d.date));
+      add(r, el('div', 'pdt-auc st-' + d.status, d.auc));
+      add(r, el('div', 'pdt-num', d.cmin));
       const cc = add(r, el('div')); add(cc, el('span', 'pchip ' + (d.status === 'high' ? 'solid ' : '') + 'st-' + d.status, d.status_vi));
     });
     const rs = add(tb, el('div', 'pdt-row ss'));
@@ -1623,14 +1668,15 @@ const VancoSteps = {
     add(rs, el('div', 'pdt-auc big st-' + it.ss.status, it.ss.text));
     add(rs, el('div', 'pdt-num', ''));
     const cs = add(rs, el('div')); add(cs, el('span', 'pchip solid st-' + it.ss.status, it.ss.status_vi));
-    ui.hint(c, 'Đạt: 400–600 · Cao: > 600 · Thấp: < 400 · Cmin: nồng độ thấp nhất trong ngày (μg/mL).');
+    ui.hint(c, 'Đạt: 400–600 · Cao: > 600 · Thấp: < 400 · Cmin: nồng độ thấp nhất trong ngày (μg/mL).' +
+      (it.days.some((d) => d.first) ? ' * Ngày đầu dùng lại, chưa đủ 24 h có thuốc.' : ''));
     // ---- Cpred tai thoi diem chon
     const cc = ui.card(p, 10);
     ui.header(cc, 'Cpred tại thời điểm chọn');
     ui.hint(cc, 'Mô hình: ' + this.projLabel());                     // v0.29.0
     ui.dateTime(cc, 'Thời điểm (bỏ trống = 30 phút trước liều thứ 5 của phác đồ)', vs.target, (v) => { vs.target = v; }, true);
     const res = add(cc, ui.vbox());
-    const calc = () => py('v_newdose', { new_dose: it.dose, new_tau: it.tau, new_tinf: it.tinf, target: vs.target, model: vs.projModel }, (r) => {
+    const calc = () => py('v_newdose', { new_dose: it.dose, new_tau: it.tau, new_tinf: it.tinf, target: vs.target, model: vs.projModel, start: pr.start_req, current: it.current }, (r) => {
       res.innerHTML = ''; vs.newRes = r;
       if (!r.ok) { ui.text(res, r.message || '', 14, Col.amber); return; }
       ui.metrics(res, [['Cpred dự đoán (μg/mL)', String(r.cpred ?? '')]]);
