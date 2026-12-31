@@ -100,3 +100,11 @@ button.stp { cursor: pointer; } .stp.sel { background: #f5f0ff; border: 2px soli
 .ng { background: #eef0f2; border-radius: 8px; padding: 7px 10px; font-size: 13.5px; margin-top: 8px; }
 .dtrow .inp { min-width: 0; } @media (max-width: 340px) { .pmx .pchip { font-size: 12.5px; } }
 .pmx-h > div > span { display: block; font-weight: 400; font-size: 11.5px; color: #59636e; line-height: 1.25; }
+
+/* v0.31.0: danh sách ca Vancomycin (MSYT · Ngày TDM · TDM tiếp) */
+.ds { display: grid; grid-template-columns: 1.15fr 1fr 1fr; align-items: center; text-align: center; }
+.ds-h { margin-top: 10px; border-bottom: 1px solid #d1d9e0; font-size: 14px; font-weight: 700; }
+.ds-h button { border: 0; background: none; font: inherit; color: #1f2328; padding: 11px 0; min-height: 44px; cursor: pointer; } .ds-h .on { color: #0969da; }
+.ds-r { width: 100%; border: 0; border-bottom: 1px solid #eef1f4; background: #fff; font: inherit; font-size: 16px; color: #1f2328; min-height: 46px; padding: 4px 0; cursor: pointer; }
+.ds-r > :first-child { font-weight: 600; overflow-wrap: anywhere; } .ds-r:active { background: #eef4fb; }
+.ds-r.qua { color: #b42318; background: #fff5f5; } .ds-r.nay { color: #8a5a00; background: #fffaeb; }

@@ -182,7 +182,7 @@ function page(title, sub, showNav) {
   $('title').textContent = title; $('sub').textContent = sub;
   const body = $('body');
   body.innerHTML = '';
-  $('nav').style.display = showNav ? '' : 'none';
+  $('nav').style.display = showNav ? '' : 'none'; $('next').style.display = '';   // v0.31.0: trang danh sách ca ẩn nút «Tiếp»
   window.scrollTo(0, 0);
   return body;
 }
@@ -348,23 +348,8 @@ function showHome() {
 
   ui.text(body, '💉 TAB 4 — VANCOMYCIN', 14, Col.purple, true, 18);
   const v = ui.card(body, 6);
-  ui.header(v, '🔍 Tra cứu bệnh nhân Vancomycin');
-  let vmsyt = '';
-  ui.field(v, 'MSYT', '', (x) => { vmsyt = x.trim(); }, { numeric: false });
-  const vstatus = ui.status(v);
-  ui.button(v, 'Tải dữ liệu bệnh nhân', Col.blue, 8, () => ensureMeta(() => {
-    py('v_load', { msyt: vmsyt }, (r) => {
-      if (r.ok) {
-        App.vs = new VancoState(); App.vs.applyForm(r.form || {}); App.vs.history = r.history || null;
-        // v0.21.0: người không phải admin mở hồ sơ lưu bằng tucuxi.* -> chuyển Goti 2018
-        const tucx = (!isAdmin() && String(App.vs.method || '').startsWith('tucuxi.')) ? App.vs.method : null;
-        if (tucx) App.vs.method = 'Goti 2018';
-        App.module = 'vanco'; startWizard();
-        if (tucx) alert(`Hồ sơ được lưu bằng mô hình ${tucx} (chỉ tài khoản admin dùng được) — đã chuyển sang Goti 2018; bấm «Chạy tối ưu Bayes» để tính lại.`);
-        else if (r.level === 'warn') alert(r.message || ''); else toast(r.message || '');   // v0.19.0: mô hình đã lưu chưa hỗ trợ
-      } else ui.setStatus(vstatus, r.message, r.level || 'error');
-    });
-  }));
+  ui.header(v, '💉 Bệnh nhân Vancomycin');
+  ui.button(v, '📋 Danh sách ca TDM', Col.blue, 8, () => ensureMeta(() => showVancoList()));      // v0.31.0: thay ô MSYT + nút tải
   ui.button(v, 'Bắt đầu bệnh nhân Vancomycin mới', Col.greenBtn, 8, () => ensureMeta(() => { App.vs = new VancoState(); App.module = 'vanco'; startWizard(); }));
   if (App.vancoStarted && App.vs) ui.button(v, `↩ Tiếp tục bệnh nhân đang nhập (${App.vs.msyt || 'chưa có MSYT'})`, Col.gray, 8, () => { App.module = 'vanco'; startWizard(); });
 
@@ -394,9 +379,89 @@ function showHome() {
     callWorker('logout').finally(async () => {
       await Secure.del('remember'); App.remembered = false;
       busy(false);
-      App.user = null; App.st = null; App.vs = null; App.ks = null; App.amgStarted = false; App.vancoStarted = false;
+      App.user = null; App.st = null; App.vs = null; App.ks = null; App.vl = null; App.amgStarted = false; App.vancoStarted = false;
       showLogin();
     });
+  });
+}
+
+// ================================================================== v0.31.0: danh sách ca Vancomycin (giống thanh bên Tab 4 V31.12.26)
+const VL_MAX = 100;                               // số dòng vẽ mỗi lượt («Xem thêm» để vẽ tiếp)
+const dmyShort = (d) => (/^\d{4}-\d\d-\d\d$/.test(d || '') ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(2, 4)}` : '—');
+/** Xếp theo 1 cột ngày ('date' | 'next'); dòng không có ngày luôn nằm cuối. rows đã xếp TDM mới nhất trước. */
+function vlSort(rows, col, desc) {
+  const co = rows.filter((r) => r[col]), ko = rows.filter((r) => !r[col]);
+  co.sort((a, b) => (a[col] === b[col] ? 0 : (a[col] < b[col]) !== desc ? -1 : 1));
+  return co.concat(ko);
+}
+function showVancoList() {
+  App.stepIdx = -3;
+  const S = App.vl || (App.vl = { col: 'date', desc: true });      // giữ kiểu xếp trong phiên đăng nhập
+  S.rows = null; S.q = ''; S.max = VL_MAX; S.err = '';
+  const body = page('Danh sách ca Vancomycin', 'Đang tải danh sách…', true);
+  $('back').textContent = '🏠 Trang chính'; $('next').style.display = 'none';
+  const c = ui.card(body, 8);
+  ui.field(c, '🔍 Tìm nhanh MSYT', '', (v) => { S.q = v.trim(); S.max = VL_MAX; draw(); }, { numeric: false });
+  const st = ui.status(c), box = add(c, ui.vbox());
+  const open = (m, date) => {
+    const cu = App.vancoStarted && App.vs ? `\n\nCa đang nhập trên màn hình (${App.vs.msyt || 'chưa có MSYT'}) sẽ được thay bằng hồ sơ này.` : '';
+    if (confirm(`Tải hồ sơ MSYT ${m}${date ? ' (TDM ' + dmyShort(date) + ')' : ''}?${cu}`)) loadVanco(m, st);
+  };
+  const draw = () => {
+    box.innerHTML = '';
+    if (!S.rows && !S.err) return;
+    const q = S.q.toLowerCase(), now = nowHourIso().slice(0, 10);
+    const rows = vlSort((S.rows || []).filter((r) => !q || r.msyt.toLowerCase().includes(q)), S.col, S.desc);
+    if (S.rows) {
+      const h = add(box, el('div', 'ds ds-h'));
+      add(h, el('div', null, 'MSYT'));
+      [['date', 'Ngày TDM'], ['next', 'TDM tiếp']].forEach(([k, t]) => {
+        const x = add(h, el('button', S.col === k ? 'on' : null, t + (S.col === k ? (S.desc ? ' ▼' : ' ▲') : '')));
+        // chạm cột khác: Ngày TDM -> mới nhất trước, TDM tiếp -> hẹn sớm nhất trước; chạm lại -> đảo chiều
+        x.addEventListener('click', () => { if (S.col === k) S.desc = !S.desc; else { S.col = k; S.desc = k === 'date'; } S.max = VL_MAX; draw(); });
+      });
+    }
+    rows.slice(0, S.max).forEach((r) => {
+      const e = add(box, el('button', 'ds ds-r' + (!r.next ? '' : r.next < now ? ' qua' : r.next === now ? ' nay' : '')));
+      [r.msyt, dmyShort(r.date), dmyShort(r.next)].forEach((x) => add(e, el('div', null, x)));
+      e.addEventListener('click', () => open(r.msyt, r.date));
+    });
+    if (rows.length > S.max) ui.smallButton(box, `Xem thêm (còn ${rows.length - S.max} ca)`, Col.gray, () => { S.max += VL_MAX; draw(); });
+    if (!rows.length && S.q) {                                       // hồ sơ còn trên Cloud nhưng đã xoá hết lịch sử -> không có trong danh sách
+      ui.text(box, S.rows ? 'Không có trong danh sách.' : 'Chưa tải được danh sách.', 14, Col.muted, false, 10);
+      ui.button(box, `Tải hồ sơ MSYT ${S.q}`, Col.blue, 6, () => open(S.q, ''));
+    } else if (!rows.length && S.rows) ui.hint(box, 'Chưa có ca nào.');
+    if (rows.length) ui.hint(box, 'Đỏ: quá ngày hẹn · Vàng: hẹn hôm nay · «—»: không hẹn. Chạm tiêu đề cột ngày để sắp xếp, chạm 1 dòng để tải hồ sơ.').style.marginTop = '8px';
+  };
+  const load = () => {
+    ui.setStatus(st, '');
+    py('v_list', {}, (r) => {
+      if (App.stepIdx !== -3 || App.vl !== S) return;                // đã rời trang trong lúc chờ
+      if (r.ok) {
+        S.rows = r.rows || []; S.err = '';
+        const t = new Date();
+        $('sub').textContent = `${S.rows.length} ca · cập nhật lúc ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+      } else {
+        S.err = r.message || 'Lỗi'; ui.setStatus(st, S.err, 'error');
+        if (!S.rows) $('sub').textContent = 'Chưa tải được danh sách';
+      }
+      draw();
+    });
+  };
+  ui.smallButton(ui.row(body), '↻ Tải lại', Col.gray, load);
+  load();
+}
+/** Tải hồ sơ Vancomycin theo MSYT rồi mở bước 1 (trước v0.31.0 nằm ở nút «Tải dữ liệu bệnh nhân» của trang chính). */
+function loadVanco(msyt, status) {
+  py('v_load', { msyt }, (r) => {
+    if (!r.ok) { ui.setStatus(status, r.message, r.level || 'error'); return; }
+    App.vs = new VancoState(); App.vs.applyForm(r.form || {}); App.vs.history = r.history || null;
+    // v0.21.0: người không phải admin mở hồ sơ lưu bằng tucuxi.* -> chuyển Goti 2018
+    const tucx = (!isAdmin() && String(App.vs.method || '').startsWith('tucuxi.')) ? App.vs.method : null;
+    if (tucx) App.vs.method = 'Goti 2018';
+    App.module = 'vanco'; startWizard();
+    if (tucx) alert(`Hồ sơ được lưu bằng mô hình ${tucx} (chỉ tài khoản admin dùng được) — đã chuyển sang Goti 2018; bấm «Chạy tối ưu Bayes» để tính lại.`);
+    else if (r.level === 'warn') alert(r.message || ''); else toast(r.message || '');   // v0.19.0: mô hình đã lưu chưa hỗ trợ
   });
 }
 
@@ -424,12 +489,13 @@ function go(i) {
   s.build(body);
 }
 function redraw(keep = true) {
+  if (!App.steps[App.stepIdx]) return;                               // v0.31.0: đã về trang chính / danh sách ca trong lúc chờ
   const y = window.scrollY;
   go(App.stepIdx);
   if (keep) setTimeout(() => window.scrollTo(0, y), 0);
 }
 function next() { if (App.stepIdx < 0) return; if (App.stepIdx < App.steps.length - 1) go(App.stepIdx + 1); else goHome(); }
-function back() { if (App.stepIdx > 0) go(App.stepIdx - 1); else if (App.stepIdx === 0) goHome(); }
+function back() { if (App.stepIdx === -3) goHome(); else if (App.stepIdx > 0) go(App.stepIdx - 1); else if (App.stepIdx === 0) goHome(); }
 
 function saveWithConfirm(fn, req, status, after = () => {}) {
   py(fn, req, (r) => {
@@ -551,6 +617,8 @@ class VancoState {
     this.models = null; this.mdOpen = ''; this.curves = new Set([MAA]); this.projModel = '';
     // v0.30.0: «Đã ngưng thuốc sau liều cuối đã nhập» (giống Tab 4 V30.12.26b) + giờ bắt đầu liều mới
     this.ngung = false; this.ngungTay = false; this.ngungNote = ''; this.ngungKey = ''; this.start = '';
+    // v0.31.0: ngày TDM tiếp theo (yyyy-MM-dd, '' = không hẹn; giống Tab 4 V31.12.26) + thông báo lưu (giữ khi vẽ lại bước)
+    this.hen = ''; this.henGoc = null; this.henNote = ''; this.henLoi = false; this.saveMsg = null;
     // v0.26.0: Gợi ý liều khởi đầu (giống Tab 4 V28.11.26d) — trong VancoState nên tự reset khi mở BN khác
     this.dhAuc = '500'; this.dhTau = ''; this.dhRound = ''; this.dhLd = ''; this.dhCustom = false;
     this.cLd = ''; this.cLdTi = ''; this.cMd = ''; this.cMdTi = ''; this.cTau = '';
@@ -573,6 +641,7 @@ class VancoState {
       dialysis: this.dialysis, malignancy: this.malignancy, heelprick: this.heelprick, gpos: this.gpos, hf: this.hf,
       infection: this.infection, new_dose: this.newDose, new_tau: this.newTau, scr: this.scr.map((r) => r.toJson()),
       child: this.child, age_y: this.ageY, age_m: this.ageM, ga_weeks: this.ga, ngung: this.ngung, ngung_tay: this.ngungTay,
+      hen: this.hen, hen_goc: this.henGoc,
       doses: this.doses.map((r) => r.toJson()), measurements: this.meas.map((r) => r.toJson()) };
   }
   applyForm(f) {
@@ -592,6 +661,7 @@ class VancoState {
     this.result = null; this.newRes = null; this.selected = new Set(); this.stop = false; this.stopRes = null;
     this.models = null; this.mdOpen = ''; this.projModel = '';   // v0.29.0
     this.ngung = !!f.ngung; this.ngungTay = !!f.ngung_tay; this.ngungNote = f.ngung_note || ''; this.ngungKey = this.lastAt(); this.start = '';   // v0.30.0
+    this.hen = f.hen || ''; this.henGoc = f.hen_goc || null; this.henNote = f.hen_note || ''; this.henLoi = false; this.saveMsg = null;   // v0.31.0
   }
 }
 
@@ -1137,12 +1207,12 @@ const VancoSteps = {
       { title: 'Liều mới & dự đoán', build: this.buildNewDose.bind(this) },
       { title: 'Lịch sử', build: this.buildSave.bind(this) }];
   },
-  changed() { App.vs.result = null; App.vs.newRes = null; App.vs.ngungSync(); },
+  changed() { App.vs.result = null; App.vs.newRes = null; App.vs.saveMsg = null; App.vs.ngungSync(); },
   /** v0.30.0: ô «Đã ngưng thuốc…» — có ở bước «Liều đã dùng» và thẻ AUC24h, luôn cùng trạng thái. Đã có kết quả -> tính lại ngay AUC, không chạy lại Bayes. */
   ngungCheck(parent, after) {
     const vs = App.vs;
     const i = ui.check(parent, 'Đã ngưng thuốc sau liều cuối đã nhập', vs.ngung, (b) => {
-      vs.ngung = b; vs.ngungTay = true; vs.ngungNote = '';
+      vs.ngung = b; vs.ngungTay = true; vs.ngungNote = ''; vs.saveMsg = null;
       const r0 = vs.result;
       if (!r0) { after(); return; }
       py('v_ngung', { ngung: b }, (r) => {
@@ -1389,6 +1459,8 @@ const VancoSteps = {
         vs.result = r.ok ? r : null; vs.proj = null; vs.stopRes = null; vs.stopSel = 0; vs.lastMsg = '';
         vs.models = null; vs.mdOpen = ''; vs.projModel = '';             // v0.29.0
         if (r.ok) { vs.ngung = !!r.ngung; vs.ngungNote = r.ngung_note || ''; }   // v0.30.0
+        vs.saveMsg = null;
+        if (r.ok) { vs.hen = r.hen || ''; vs.henGoc = r.hen_goc || null; vs.henLoi = false; if ('hen_note' in r) vs.henNote = r.hen_note; }   // v0.31.0
         this.renderResult(box, status, r);
       });
     });
@@ -1448,12 +1520,8 @@ const VancoSteps = {
       if (!vs.models) ui.text(ui.card(cmpBox), 'Đang chạy các mô hình còn lại để so sánh…', 14, Col.muted, false, 0);
       this.loadModels(show);
     }
-    // v0.19.0: nút lưu nhỏ ngay trong bước kết quả (trước đây ở bước cuối «Lưu & lịch sử»)
-    const sc = ui.card(box);
-    const sv = ui.status(sc);
-    ui.smallButton(sc, '💾 Lưu kết quả lên Cloud', Col.greenBtn, () => {
-      py('v_save', vs.json(), (s) => { ui.setStatus(sv, s.message, s.level); if (s.ok) vs.history = null; });
-    });
+    // v0.31.0: nút lưu chuyển sang cuối bước «Liều mới & dự đoán», cạnh ô «Ngày TDM tiếp theo» (giống Tab 4 V31.12.26)
+    ui.hint(box, '💾 Lưu kết quả và hẹn ngày TDM tiếp theo ở cuối bước «Liều mới & dự đoán».').style.marginTop = '10px';
   },
   /** v0.29.0: chạy đủ Goti, Collin, Yamamoto (+ Komatsu khi BMI ≥ 25) + MAA sau mỗi lần chạy Bayes; xong gọi done(). */
   loadModels(done) {
@@ -1501,6 +1569,36 @@ const VancoSteps = {
     });
   },
   buildNewDose(p) {
+    if (App.vs.result) { this.newDoseBody(p); this.saveCard(p); return; }        // v0.31.0: khung lưu luôn có ở cuối bước
+    this.newDoseBody(p);
+  },
+  /** v0.31.0: ngày TDM tiếp theo + nút lưu (giống hàng cuối Mục 5 của Tab 4 V31.12.26). */
+  saveCard(p) {
+    const vs = App.vs;
+    const c = ui.card(p, 10);
+    ui.header(c, '💾 Lưu kết quả');
+    const e = ui.date(c, 'Ngày TDM tiếp theo (để trống = không hẹn)', vs.hen, (v) => {
+      vs.hen = v; vs.henLoi = false; vs.henNote = ''; vs.saveMsg = null; e.classList.remove('loi'); note.style.display = 'none'; ui.setStatus(this.saveSt, '');
+    });
+    e.classList.toggle('loi', vs.henLoi);
+    const note = ui.text(c, vs.henNote, 13, Col.amber, false, 6); if (!vs.henNote) note.style.display = 'none';
+    ui.button(c, '💾 Lưu kết quả lên Cloud', Col.greenBtn, 12, () => {
+      const gui = vs.hen, r0 = vs.result;
+      py('v_save', vs.json(), (s) => {
+        if (App.vs !== vs) return;
+        if (s.ok) vs.history = null;                                 // bước «Lịch sử» tải lại
+        if (s.ok && s.hen_goc) { vs.henGoc = s.hen_goc; vs.henNote = ''; }
+        if (vs.result !== r0 || vs.hen !== gui) return;              // đã đổi dữ liệu / ngày hẹn trong lúc chờ
+        vs.saveMsg = [s.message, s.level]; vs.henLoi = s.field === 'hen';
+        if (App.module !== 'vanco' || !this.saveEl || !this.saveEl.isConnected) return;
+        this.saveEl.classList.toggle('loi', vs.henLoi); if (!vs.henNote) this.saveNote.style.display = 'none';
+        ui.setStatus(this.saveSt, s.message, s.level); scrollToBottom();         // khung lưu ở cuối trang: để thấy đủ thông báo
+      });
+    });
+    this.saveEl = e; this.saveNote = note; this.saveSt = ui.status(c);
+    if (vs.saveMsg) ui.setStatus(this.saveSt, vs.saveMsg[0], vs.saveMsg[1]);
+  },
+  newDoseBody(p) {
     const vs = App.vs;
     if (!vs.result) { ui.text(p, '⚠️ Chưa có kết quả Bayes hợp lệ — quay lại bước «Mô hình & kết quả Bayes».', 15, Col.amber, false, 12); return; }
     vs.extraRegs = vs.extraRegs || [];
@@ -1688,8 +1786,8 @@ const VancoSteps = {
   hist: null, delStatus: null,
   buildSave(p) {
     const vs = App.vs;
-    // v0.19.0: nút lưu chuyển lên bước «Mô hình & kết quả Bayes»; bước này chỉ xem / xóa lịch sử
-    ui.hint(p, 'Lưu kết quả ở bước «Mô hình & kết quả Bayes» (nút 💾 dưới đồ thị).');
+    // bước này chỉ xem / xóa lịch sử (v0.31.0: nút lưu ở cuối bước «Liều mới & dự đoán»)
+    ui.hint(p, 'Lưu kết quả ở cuối bước «Liều mới & dự đoán» (nút 💾).');
     const hc = ui.card(p, 8);
     ui.header(hc, `📋 Lịch sử kết quả TDM (MSYT ${vs.msyt || '—'})`);
     this.hist = add(hc, ui.vbox());
@@ -1728,7 +1826,7 @@ const VancoSteps = {
     if (!confirm('⚠️ Hành động này KHÔNG THỂ HOÀN TÁC. Dữ liệu sẽ bị xóa vĩnh viễn trên Cloud.\n\nBạn có chắc chắn muốn xóa?')) return;
     py('v_delete', { msyt: vs.msyt, rows }, (r) => {
       ui.setStatus(st, r.message, r.level);
-      vs.history = r.history || []; vs.selected = new Set(); this.renderHistory();
+      vs.history = r.history || []; vs.selected = new Set(); vs.saveMsg = null; this.renderHistory();
     });
   },
 };
