@@ -1,10 +1,10 @@
 {
- "versionCode": 43,
- "versionName": "0.30.0",
- "apk": "https://github.com/thienphankh28-art/tdm-android-releases/releases/download/v0.30.0/tdm-amg-0.30.0.apk",
- "sha256": "4106571dd862a0e47b2bade7b1d9d8cc57ce1f51644c2bfda41192da43aca3a6",
- "size": 3533029,
- "notes": "TDM AMG 0.30.0\n\n- Vancomycin: AUC24h ngày TDM và AUC từng ngày tính từ 0h đến 24h của ngày lịch.\n- Thêm ô «Đã ngưng thuốc sau liều cuối đã nhập». Ô tự tích khi mẫu cuối cách liều cuối quá 1,5 lần τ; anh/chị tích hoặc bỏ tích được. Khi đã ngưng, app không cộng thêm liều giả định và AUC cân bằng là 0.\n- «Liều mới & dự đoán»: thêm giờ bắt đầu liều mới (bắt buộc khi đã ngưng thuốc), hiện các ngày nghỉ thuốc và 4 ngày của liều mới.\n- «Tạm ngưng» đổi tên thành «Xem nồng độ khi ngưng».\n- Trạng thái ngưng thuốc lưu cùng hồ sơ, dùng chung với phần mềm máy tính. Kết quả Bayes không đổi.\n- Giống phần mềm máy tính Tab 4 V30.12.26b. Đã thử qua bản beta.\n\nTác giả: Dược sĩ Thiên Phan Tại — thienphankh28@gmail.com",
+ "versionCode": 44,
+ "versionName": "0.31.0",
+ "apk": "https://github.com/thienphankh28-art/tdm-android-releases/releases/download/v0.31.0/tdm-amg-0.31.0.apk",
+ "sha256": "01ef12aecc07802bde22eeb4114722a8bd0cd3c80622e4a9aa6d2ff3626d0ac5",
+ "size": 3568129,
+ "notes": "TDM AMG 0.31.0\n\n- Vancomycin: thêm trang «Danh sách ca TDM» gồm MSYT, Ngày TDM, TDM tiếp; có tìm nhanh, sắp xếp theo ngày, đỏ là quá hẹn, vàng là hẹn hôm nay. Chạm một dòng để tải hồ sơ. Trang này thay cho ô nhập MSYT và nút tải ở trang chính.\n- Thêm ô «Ngày TDM tiếp theo». Nút lưu chuyển về cuối bước «Liều mới & dự đoán».\n- Lưu lại cùng một kết quả thì chỉ cập nhật ngày hẹn, không thêm dòng lịch sử.\n- Công thức và kết quả tính không đổi. Dùng chung dữ liệu với phần mềm máy tính Tab 4 V31.12.26.\n\nTác giả: Dược sĩ Thiên Phan Tại — thienphankh28@gmail.com",
  "required": false,
- "date": "2026-12-30"
+ "date": "2026-12-31"
 }
