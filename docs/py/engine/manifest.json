@@ -1,16 +1,16 @@
 {
- "version": "20261230-5014a0a1",
- "file": "engine-20261230-5014a0a1.bin",
- "sha256": "5014a0a172a4794a74d9a4af0908e61fee60d9d4486b41675283b750cd7b98d9",
- "key": "RR6/msgIpbnIL3Rx/0CCuNKKC/erPT+2MEvN0l2cDhXTB/JepK3n5r/xoDnfytnX/i8Qx8OeBK4F6f0m/rD/VPIp+D8H7b7msrOY/aMEFgxItrfNT12dgOWynCzbx4NE9m9xqCUXnuiAAFPi5/bhEDeaXBjJZwaHmv2ol/xe+GUixVStan3JyMeQW6CcSOIfHFniBqyy9Ljmuoc7Kq+X3gwZbvmo5E//S259P6hr1dQbZWFC0Vvo8NqbCg1EzbErsimxb3NW5bGw3Hzy3Z9O/0XH3jEtG8adcT/EMt0Rek09ZumkNw/PFXayAZ6McPtFAFJjYa1XTvNUZwiyqAepocIh3T5GZrigkVptqcb2BxRlRKsqZWu/ljIdpaPnw5FuO0LBd0i/BtmojSZQ8EmzBAp5Nj96MEEmBh/9WD7OXFbd60gZba9gfosndCb8l+5mB6QyG1g7QI8KWYwyqUWP5X1Fz2fhFjiorzA6de9NlSVusLAiuVu8R52rNZs8yxAV",
- "iv": "rUVplnXYzmevz3uI",
+ "version": "20261231-3be4c6ad",
+ "file": "engine-20261231-3be4c6ad.bin",
+ "sha256": "3be4c6add70ee98d50d38ccb7f694bda5145b210b6a55760d9495721069d9c67",
+ "key": "Lfc+F9c0pnqbXOBsJmbEf86vbsZWPC0iqlJbnbqa7zSgBOFGtqtXNQ+ussv/ttByv7H6uoqQIYWGdC4hnFkOFKSoHu2DQ3LCEsETcSsc96GhkQr41J+nPxPQ81GnnbfNRsfxRuNLNtyMWsDOJyqRJPC/C0LRRqXxghnp40NOUY9lF0iHe85LY3uRmVURjtTfx/RzE02r04rhjijnvV6+z6s1TAXEyCitfrYulObGywAu1shriHa3azEIMYU9zSrRTieE5aelkrJ2J+kIaoq4huGjlYWFfGI6S0A/vcmgWQ+KM1HrYYupOIaJVfIFeah3PO5Iv37R8O04HeWr+mUsCxIU8PqG1K67QbHvM2tj9+/+Gy9hrng3mAtAbGxxBj4OkuyNZ0xRsAKF355CR+OHCkzdpIj4OTckOAl8BgsLHuOsJsgrSqqwlQvZaGESVm3lmN2epu4ndvK2+tu2qJmklCJM/5ixpaCH2btnCHoHBMI/de+UDau5PUte8vHlNUeP",
+ "iv": "b5EYgNs13oQJxdYl",
  "files": 18,
  "python": "3.12",
  "pyodide": "0.27.7",
- "built": "2026-12-30T13:10:01.428977+00:00",
+ "built": "2026-12-31T12:39:46.187005+00:00",
  "ks": {
-  "file": "ks-da7e08a419f4.zip",
-  "sha256": "da7e08a419f43370e8bc476a5a46aeeb2985f9a1039f2f1aa18a1cd0464b0ac7",
+  "file": "ks-fd0ec9f52db6.zip",
+  "sha256": "fd0ec9f52db6a990345a7a4595fd50d21410d5c94f60181713e35412b898d0cd",
   "files": 6
  }
 }

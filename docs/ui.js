@@ -137,6 +137,18 @@ const ui = {
     }
     return e;
   },
+  /** v0.31.0: ô chọn ngày (không có giờ), luôn có nút xoá. Giá trị 'yyyy-MM-dd' hoặc ''. */
+  date(parent, label, value, onChange) {
+    ui.label(parent, label);
+    const r = add(parent, el('div', 'dtrow'));
+    const e = add(r, el('input', 'inp'));
+    e.type = 'date'; e.value = value || '';
+    e.addEventListener('change', () => onChange(e.value || ''));
+    const x = add(r, el('button', 'sbtn', '✖'));
+    x.style.background = Col.gray; x.title = 'Xóa';
+    x.addEventListener('click', (ev) => { ev.preventDefault(); e.value = ''; onChange(''); });
+    return e;
+  },
   metrics(parent, items) {
     const grid = add(parent, el('div', 'metrics'));
     items.forEach(([title, value]) => {
